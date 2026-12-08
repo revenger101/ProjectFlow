@@ -35,18 +35,17 @@ clients, projets, cahiers des charges (CDC), contrats, documents, équipe, backl
 | Backend `apps/api`        | NestJS 12 · TypeScript · Prisma 7 · PostgreSQL 18 · Passport JWT · class-validator · Swagger         |
 | Partagé `packages/shared` | Constantes et types TypeScript communs (codes des rôles, statuts, types des DTO)                     |
 | Tests                     | Vitest (unitaires et e2e) · Supertest                                                                |
-| Environnement local       | Docker Compose (db, api, web)                                                                        |
-| CI                        | À mettre en place par l'équipe (GitHub Actions) – voir CONTRIBUTING.md § 9                           |
+| CI et Docker              | À mettre en place par l'équipe – voir CONTRIBUTING.md § 9                                            |
 
 ## Prérequis
 
-| Outil                                                             | Version                             | Vérifier                 |
-| ----------------------------------------------------------------- | ----------------------------------- | ------------------------ |
-| [Node.js](https://nodejs.org/)                                    | **24 LTS** (≥ 24.15, voir `.nvmrc`) | `node -v`                |
-| [pnpm](https://pnpm.io/installation)                              | **12**                              | `pnpm -v`                |
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | récent, avec Docker Compose v2      | `docker compose version` |
-| [Git](https://git-scm.com/)                                       | récent                              | `git --version`          |
-| [GitHub CLI](https://cli.github.com/) _(facultatif)_              | récent                              | `gh --version`           |
+| Outil                                                | Version                             | Vérifier         |
+| ---------------------------------------------------- | ----------------------------------- | ---------------- |
+| [Node.js](https://nodejs.org/)                       | **24 LTS** (≥ 24.15, voir `.nvmrc`) | `node -v`        |
+| [pnpm](https://pnpm.io/installation)                 | **12**                              | `pnpm -v`        |
+| [PostgreSQL](https://www.postgresql.org/download/)   | **18**                              | `psql --version` |
+| [Git](https://git-scm.com/)                          | récent                              | `git --version`  |
+| [GitHub CLI](https://cli.github.com/) _(facultatif)_ | récent                              | `gh --version`   |
 
 Installer pnpm : `npm install --global pnpm@12`
 
@@ -67,22 +66,25 @@ cp .env.example .env         # variables d'environnement locales (chaque variabl
 
 ## Démarrer le projet
 
-### Option A – Base de données dans Docker, applications en local (recommandé pour développer)
+### 1. Créer les bases de données (une seule fois)
+
+Avec un PostgreSQL 18 qui tourne sur `localhost:5432`, en tant que super-utilisateur (`psql -U postgres`) :
+
+```sql
+CREATE USER projectflow WITH PASSWORD 'projectflow' CREATEDB;  -- CREATEDB : requis par prisma migrate dev
+CREATE DATABASE projectflow OWNER projectflow;
+CREATE DATABASE projectflow_test OWNER projectflow;            -- tests e2e
+```
+
+Ces valeurs correspondent à `DATABASE_URL` et `DATABASE_URL_TEST` dans `.env.example`.
+
+### 2. Lancer l'application
 
 ```bash
-docker compose up -d db                      # PostgreSQL seul (crée aussi la base de test)
 pnpm --filter api prisma migrate dev         # applique les migrations
 pnpm --filter api prisma db seed             # données initiales (Super Admin à partir du Sprint 1)
 pnpm dev                                     # api + web en mode watch
 ```
-
-### Option B – Tout dans Docker
-
-```bash
-docker compose up --build                    # db + api + web avec rechargement à chaud
-```
-
-Les migrations sont appliquées automatiquement au démarrage du conteneur `api`.
 
 ### Adresses
 
@@ -145,11 +147,8 @@ ProjectFlow/
 │           ├── features/<domaine>/  composants, hooks et appels API par domaine
 │           └── lib/                 client API, authentification, utilitaires
 ├── packages/shared/                 constantes et types partagés
-├── docker/                          scripts d'initialisation PostgreSQL
 ├── docs/                            documentation du projet
-├── docker-compose.yml
 ├── .env.example
-├── CLAUDE.md                        guide technique de référence (stack, conventions, responsabilités)
 └── .github/                         modèles de PR et d'issues, CODEOWNERS, Dependabot
 ```
 
@@ -211,12 +210,11 @@ Exemples : `feat(clients): create client (US-030)` · `fix(auth): handle expired
 
 ## Dépannage
 
-| Problème                                              | Solution                                                                                                      |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `Invalid environment variables` au démarrage de l'API | Le fichier `.env` manque ou est incomplet : `cp .env.example .env`                                            |
-| `Can't reach database server at localhost:5432`       | Lancer la base : `docker compose up -d db`                                                                    |
-| Le port 5432 est déjà utilisé                         | Un PostgreSQL local tourne déjà : l'arrêter, ou changer le port dans `docker-compose.yml` et `.env`           |
-| Types Prisma introuvables (`../generated/prisma`)     | `pnpm --filter api prisma generate`                                                                           |
-| La base de test `projectflow_test` n'existe pas       | Le volume existait avant le script d'init : `docker compose exec db createdb -U projectflow projectflow_test` |
-| Conflit sur une migration                             | `git rebase origin/develop`, supprimer **votre** migration non mergée, relancer `prisma migrate dev`          |
-| Repartir d'une base vide                              | `docker compose down -v` puis `docker compose up -d db` (supprime toutes les données locales)                 |
+| Problème                                              | Solution                                                                                             |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Invalid environment variables` au démarrage de l'API | Le fichier `.env` manque ou est incomplet : `cp .env.example .env`                                   |
+| `Can't reach database server at localhost:5432`       | Démarrer le service PostgreSQL local                                                                 |
+| Types Prisma introuvables (`../generated/prisma`)     | `pnpm --filter api prisma generate`                                                                  |
+| La base de test `projectflow_test` n'existe pas       | `createdb -U projectflow projectflow_test`                                                           |
+| Conflit sur une migration                             | `git rebase origin/develop`, supprimer **votre** migration non mergée, relancer `prisma migrate dev` |
+| Repartir d'une base vide                              | `pnpm --filter api prisma migrate reset` (supprime toutes les données locales)                       |

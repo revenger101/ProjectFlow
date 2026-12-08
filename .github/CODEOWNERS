@@ -9,7 +9,6 @@
 /.github/                               @revenger101
 /apps/api/prisma/schema/base.prisma     @revenger101
 /apps/api/src/app.module.ts             @revenger101
-/docker-compose.yml                     @revenger101
 
 # Sprint 1 domains (uncomment and fill in the GitHub usernames)
 # /apps/api/prisma/schema/role.prisma     @<shamseddine>

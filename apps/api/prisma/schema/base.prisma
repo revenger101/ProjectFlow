@@ -3,7 +3,7 @@
 // Owner: Team Lead (Sprint 0, US-003). Changes must be agreed in a PR review.
 //
 // Each domain has its own file in this folder. Edit only the file of your
-// domain; changes to another file must be agreed with its owner (see CLAUDE.md).
+// domain; changes to another file must be agreed with its owner (see CONTRIBUTING.md).
 // =============================================================================
 
 generator client {

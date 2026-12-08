@@ -1,6 +1,6 @@
 # Contribuer à ProjectFlow
 
-Ce guide décrit comment l'équipe travaille sur le dépôt. Les conventions techniques (API, Prisma, frontend, tests) sont dans [CLAUDE.md](CLAUDE.md).
+Ce guide décrit comment l'équipe travaille sur le dépôt. Les conventions techniques (API, frontend, tests) sont au [§ 10](#10-conventions-techniques).
 
 ## 1. Organisation par sprints
 
@@ -130,10 +130,16 @@ git push origin v0.1.0
 - Ne jamais committer `.env`, des mots de passe, des jetons ou des données réelles de clients.
 - Un secret poussé par erreur doit être **changé immédiatement** (le supprimer de l'historique ne suffit pas).
 
-## 9. Intégration continue (à mettre en place par l'équipe)
+## 9. Intégration continue et Docker (à mettre en place par l'équipe)
 
-Le dépôt ne contient pas encore de pipeline : sa mise en place est une tâche de l'équipe (`chore/ci-github-actions`, commit `ci: ...`).
-Les commandes à enchaîner existent déjà et passent en local :
+Le dépôt ne contient encore ni pipeline CI ni configuration Docker : leur mise en place est une tâche de l'équipe
+(`chore/ci-github-actions`, `chore/docker-compose`).
+
+**Docker** – pistes : un `docker-compose.yml` avec `db` (`postgres:18-alpine`, qui crée aussi `projectflow_test`), `api` et `web`.
+L'API lit `DATABASE_URL` depuis l'environnement (les variables déjà définies ne sont jamais écrasées par `.env`).
+
+**CI** –
+les commandes à enchaîner existent déjà et passent en local :
 
 ```bash
 pnpm install --frozen-lockfile
@@ -147,3 +153,30 @@ pnpm build
 
 Pistes : déclencher sur les PR vers `develop` et `main`, utiliser un service `postgres:18-alpine` pour les tests e2e,
 et vérifier que les migrations correspondent au schéma (`pnpm --filter api exec prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code`).
+
+## 10. Conventions techniques
+
+**API (NestJS)**
+
+- Préfixe global `/api`, REST, ressources au pluriel (`/clients`, `/projects/:id/status`).
+- Toute entrée passe par un DTO validé avec class-validator (`whitelist`, `forbidNonWhitelisted`, `transform`).
+- Toutes les routes sont protégées par défaut (JWT) ; les routes publiques utilisent `@Public()`.
+  À partir du Sprint 1, chaque route protégée déclare `@Roles(...)` selon la matrice `apps/api/src/common/permissions.ts` (Rami, T-013).
+- Erreurs au format standard NestJS `{ statusCode, message, error }` ; les messages affichés aux utilisateurs sont en français.
+- Swagger (`/api/docs`) : documenter chaque DTO et chaque route.
+- Modèles Prisma en anglais, PascalCase ; enums en UPPER_SNAKE_CASE.
+
+**Frontend (Next.js)**
+
+- Textes de l'interface en français ; code et identifiants en anglais.
+- Tous les appels HTTP passent par `src/lib/api` (Louay, T-008) : jamais de `fetch` direct depuis une page.
+- Formulaires : react-hook-form + zod, un message d'erreur sous chaque champ invalide.
+- Composants shadcn/ui, ajoutés avec la CLI shadcn (`components/ui` ne se modifie pas à la main).
+- Composants partagés : `StatusBadge` (Salmen, T-018), `RoleBadge` (Shamseddine, T-012), `UserMenu` (Mohamed Ali, T-009 + Yassine, T-010).
+
+**Tests**
+
+- Tests unitaires de l'API à côté du fichier (`*.spec.ts`), tests e2e dans `apps/api/test/` (supertest, base de test).
+- Chaque user story est livrée avec les tests demandés par sa fiche de tâche.
+
+**Dépendances** – toute nouvelle dépendance est justifiée dans la description de la PR.

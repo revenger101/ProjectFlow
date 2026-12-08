@@ -2,7 +2,7 @@
 
 Frontend de ProjectFlow : Next.js (App Router) · TypeScript · Tailwind CSS · shadcn/ui · react-hook-form + zod.
 
-Voir le [README principal](../../README.md) pour l'installation et [CLAUDE.md](../../CLAUDE.md) pour les conventions.
+Voir le [README principal](../../README.md) pour l'installation et [CONTRIBUTING.md](../../CONTRIBUTING.md) pour les conventions.
 
 | Commande                                              | Rôle                                               |
 | ----------------------------------------------------- | -------------------------------------------------- |
