@@ -45,7 +45,7 @@ Closes #<!-- numéro de l'issue -->
 ## Definition of Done
 
 - [ ] Code relu et approuvé par au moins 1 membre (je ne merge pas ma propre PR)
-- [ ] CI verte : lint, typecheck, tests, build
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` et `pnpm build` passent en local
 - [ ] Tous les critères d'acceptation de la user story sont respectés
 - [ ] Routes protégées avec `@Roles` selon la matrice des permissions
 - [ ] Tests écrits (unitaires `*.spec.ts` et/ou e2e) selon la fiche de tâche

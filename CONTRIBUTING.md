@@ -93,8 +93,10 @@ Scope = le domaine : `auth`, `users`, `roles`, `clients`, `contacts`, `projects`
 1. Titre : `[US-030] Création d'un client` – cible : `develop`.
 2. Remplir le modèle : lien vers l'issue (`Closes #12`), résumé, critères d'acceptation, comment tester, captures d'écran.
 3. Signaler dans la PR : nouvelle dépendance (et pourquoi), nouvelle migration, fichier d'une autre tâche modifié.
-4. Au moins **1 approbation**, **CI verte**, conversations résolues, branche à jour avec `develop`.
+4. Au moins **1 approbation**, `pnpm lint`, `pnpm typecheck`, `pnpm test` et `pnpm build` verts, conversations résolues, branche à jour avec `develop`.
 5. **Personne ne merge sa propre PR.** Merge en **squash**, puis suppression de la branche.
+
+Ces règles ne sont pas imposées par GitHub (pas de protection de branche) : chacun les respecte, et la relecture vérifie qu'elles l'ont été.
 
 ### Relire une PR
 
@@ -127,3 +129,21 @@ git push origin v0.1.0
 
 - Ne jamais committer `.env`, des mots de passe, des jetons ou des données réelles de clients.
 - Un secret poussé par erreur doit être **changé immédiatement** (le supprimer de l'historique ne suffit pas).
+
+## 9. Intégration continue (à mettre en place par l'équipe)
+
+Le dépôt ne contient pas encore de pipeline : sa mise en place est une tâche de l'équipe (`chore/ci-github-actions`, commit `ci: ...`).
+Les commandes à enchaîner existent déjà et passent en local :
+
+```bash
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:e2e     # nécessite PostgreSQL et DATABASE_URL_TEST (base dont le nom contient « test »)
+pnpm build
+```
+
+Pistes : déclencher sur les PR vers `develop` et `main`, utiliser un service `postgres:18-alpine` pour les tests e2e,
+et vérifier que les migrations correspondent au schéma (`pnpm --filter api exec prisma migrate diff --from-config-datasource --to-schema prisma/schema --exit-code`).

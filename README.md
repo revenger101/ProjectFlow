@@ -1,7 +1,5 @@
 # ProjectFlow
 
-[![CI](https://github.com/revenger101/ProjectFlow/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/revenger101/ProjectFlow/actions/workflows/ci.yml)
-
 **ProjectFlow** est la plateforme interne de **Sesame Junior Entreprise (SJE)** pour gérer tout le cycle de vie de ses projets :
 clients, projets, cahiers des charges (CDC), contrats, documents, équipe, backlog Scrum, sprints, Kanban et tableaux de bord.
 
@@ -38,7 +36,7 @@ clients, projets, cahiers des charges (CDC), contrats, documents, équipe, backl
 | Partagé `packages/shared` | Constantes et types TypeScript communs (codes des rôles, statuts, types des DTO)                     |
 | Tests                     | Vitest (unitaires et e2e) · Supertest                                                                |
 | Environnement local       | Docker Compose (db, api, web)                                                                        |
-| CI                        | GitHub Actions : lint, format, typecheck, tests unitaires, tests e2e, build                          |
+| CI                        | À mettre en place par l'équipe (GitHub Actions) – voir CONTRIBUTING.md § 9                           |
 
 ## Prérequis
 
@@ -152,7 +150,7 @@ ProjectFlow/
 ├── docker-compose.yml
 ├── .env.example
 ├── CLAUDE.md                        guide technique de référence (stack, conventions, responsabilités)
-└── .github/                         CI, modèles de PR et d'issues, CODEOWNERS
+└── .github/                         modèles de PR et d'issues, CODEOWNERS, Dependabot
 ```
 
 Chaque dossier de module contient un `README.md` qui indique son responsable et sa user story.
@@ -163,15 +161,17 @@ Les règles complètes sont dans [CONTRIBUTING.md](CONTRIBUTING.md). L'essentiel
 
 ### Branches
 
-| Branche                      | Rôle                                                               | Protection                             |
-| ---------------------------- | ------------------------------------------------------------------ | -------------------------------------- |
-| `main`                       | Production : versions livrées à la fin de chaque sprint            | PR uniquement, 1 approbation, CI verte |
-| `develop`                    | Intégration (recette) : branche par défaut, cible de toutes les PR | PR uniquement, 1 approbation, CI verte |
-| `feature/US-xxx-description` | Une user story                                                     | —                                      |
-| `fix/BUG-xxx-description`    | Correction d'un bug                                                | —                                      |
-| `chore/description`          | Outillage, configuration, dépendances                              | —                                      |
-| `release/sprint-N`           | Préparation de la livraison du sprint N (`develop` → `main`)       | —                                      |
-| `hotfix/description`         | Correction urgente en production (depuis `main`)                   | —                                      |
+| Branche                      | Rôle                                                               | Règle de l'équipe                        |
+| ---------------------------- | ------------------------------------------------------------------ | ---------------------------------------- |
+| `main`                       | Production : versions livrées à la fin de chaque sprint            | Jamais de push direct : PR + 1 relecture |
+| `develop`                    | Intégration (recette) : branche par défaut, cible de toutes les PR | Jamais de push direct : PR + 1 relecture |
+| `feature/US-xxx-description` | Une user story                                                     | —                                        |
+| `fix/BUG-xxx-description`    | Correction d'un bug                                                | —                                        |
+| `chore/description`          | Outillage, configuration, dépendances                              | —                                        |
+| `release/sprint-N`           | Préparation de la livraison du sprint N (`develop` → `main`)       | —                                        |
+| `hotfix/description`         | Correction urgente en production (depuis `main`)                   | —                                        |
+
+Ces règles sont une convention d'équipe : elles ne sont pas imposées par GitHub (pas de protection de branche).
 
 Les branches du Sprint 1 sont déjà créées à partir de `develop` (une par user story, voir CONTRIBUTING.md).
 
@@ -197,13 +197,13 @@ Exemples : `feat(clients): create client (US-030)` · `fix(auth): handle expired
 
 - Titre : `[US-030] Création d'un client`, cible `develop`.
 - La description suit le modèle (critères d'acceptation, comment tester, captures).
-- 1 approbation obligatoire, CI verte, **personne ne merge sa propre PR**.
+- 1 relecture approuvée, `pnpm lint`, `pnpm typecheck`, `pnpm test` et `pnpm build` verts, **personne ne merge sa propre PR**.
 - Merge en **squash** pour garder un historique lisible.
 
 ## Definition of Done
 
 - Code relu et mergé dans `develop` par Pull Request.
-- CI verte : lint, typecheck, tests, build.
+- Lint, typecheck, tests et build verts (en local ; en CI dès qu'elle sera en place).
 - Tous les critères d'acceptation de la user story sont respectés.
 - Routes protégées avec `@Roles` selon la matrice des permissions.
 - Swagger et README mis à jour si nécessaire.

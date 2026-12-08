@@ -16,7 +16,7 @@ ProjectFlow is the internal project of **Sesame Junior Entreprise (SJE)**: a web
 | Backend `apps/api`       | NestJS · TypeScript · Prisma · PostgreSQL · Passport JWT · class-validator · Swagger |
 | Shared `packages/shared` | TypeScript constants and types used by both apps (role codes, statuses, DTO types)   |
 | Local environment        | Docker Compose (db, api, web)                                                        |
-| CI                       | GitHub Actions (lint, typecheck, tests, build)                                       |
+| CI                       | GitHub Actions (lint, typecheck, tests, build) – to be set up by the team            |
 
 ## Repository layout
 
@@ -51,7 +51,7 @@ projectflow/
 ├── packages/shared/src/          constants and types
 ├── docker-compose.yml
 ├── .env.example
-└── .github/                      CI, PR template, issue templates
+└── .github/                      PR template, issue templates (CI workflow to be added by the team)
 ```
 
 ## Commands
@@ -72,7 +72,7 @@ pnpm --filter api test:e2e
 
 **Git**
 
-- `main` = production, `develop` = integration (recette). Both protected: Pull Request only, 1 approval, CI green, nobody merges their own PR.
+- `main` = production, `develop` = integration (recette). Team rules (not enforced by GitHub branch protection): Pull Request only, 1 approval, checks green, nobody merges their own PR.
 - Branches: `feature/US-xxx-short-description`, `fix/BUG-xxx`, `chore/description`.
 - Commits: Conventional Commits, e.g. `feat(clients): create client (US-030)`.
 - PR title: `[US-030] Création d'un client`; the PR description lists the acceptance criteria and how to test.
@@ -128,7 +128,7 @@ Detailed task sheets and the sprint board: Drive › Gestion de Projet › **07 
 ## Definition of Done
 
 - Code reviewed and merged into `develop` by Pull Request.
-- CI green: lint, typecheck, tests, build.
+- Lint, typecheck, tests and build green (locally; in CI once the team has set it up).
 - All acceptance criteria of the user story are met.
 - Routes protected with `@Roles` according to the permission matrix.
 - Swagger and README updated when needed.
