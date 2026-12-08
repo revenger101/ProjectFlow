@@ -1,0 +1,21 @@
+# Development image of the API (hot reload). Build context: repository root.
+FROM node:24-alpine
+
+RUN npm install --global pnpm@12.26.0
+WORKDIR /app
+
+# 1. Dependencies (cached layer: re-run only when a manifest changes)
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages/shared ./packages/shared
+COPY apps/api/package.json apps/api/prisma.config.ts ./apps/api/
+COPY apps/api/prisma ./apps/api/prisma
+RUN pnpm install --frozen-lockfile --filter api...
+
+# 2. Sources (overridden by the bind mounts of docker-compose.yml)
+COPY apps/api ./apps/api
+
+WORKDIR /app/apps/api
+EXPOSE 3001
+
+# Apply pending migrations, regenerate the client, then start in watch mode.
+CMD ["sh", "-c", "pnpm exec prisma migrate deploy && pnpm exec prisma generate && pnpm dev"]

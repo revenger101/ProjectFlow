@@ -1,0 +1,7 @@
+// =============================================================================
+// user.prisma – User model
+// Owner: Meriem – T-011 (US-020 Gestion des utilisateurs)
+//
+// Also used by: Louay (T-008, password hash), Mohamed Ali (T-009, tokenVersion),
+// Yassine (T-010, profile fields). Agree changes with the owner.
+// =============================================================================

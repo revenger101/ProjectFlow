@@ -1,0 +1,129 @@
+# Contribuer à ProjectFlow
+
+Ce guide décrit comment l'équipe travaille sur le dépôt. Les conventions techniques (API, Prisma, frontend, tests) sont dans [CLAUDE.md](CLAUDE.md).
+
+## 1. Organisation par sprints
+
+| Sprint   | Dates                   | Milestone GitHub | Livraison                  |
+| -------- | ----------------------- | ---------------- | -------------------------- |
+| Sprint 0 | 07/12 – 20/12/2026      | Sprint 0         | `v0.0.0` – socle technique |
+| Sprint 1 | 21/12/2026 – 03/01/2027 | Sprint 1         | `v0.1.0`                   |
+| Sprint 2 | 04/01 – 17/01/2027      | Sprint 2         | `v0.2.0`                   |
+| Sprint 3 | 18/01 – 31/01/2027      | Sprint 3         | `v0.3.0`                   |
+| MVP      | 01/02/2027              | —                | `v1.0.0`                   |
+
+- Chaque tâche du sprint = **une issue** (modèle « User Story »), avec les labels `sprint-N`, la priorité (`must`, `should`, `could`) et l'épopée (`E01`…), dans le milestone du sprint.
+- Chaque issue = **une branche** = **une Pull Request** vers `develop`.
+
+## 2. Branches
+
+```
+main ─────────●──────────────────────────●────────────  (v0.0.0)        (v0.1.0)
+               \                        /
+develop ────────●────●──────●──────●───●──────────────  intégration
+                 \  /        \    /
+feature/US-xxx    ●●          ●●●●                      une user story
+```
+
+| Préfixe                      | Créée depuis | Mergée dans                      | Exemple                          |
+| ---------------------------- | ------------ | -------------------------------- | -------------------------------- |
+| `feature/US-xxx-description` | `develop`    | `develop`                        | `feature/US-030-creation-client` |
+| `fix/BUG-xxx-description`    | `develop`    | `develop`                        | `fix/BUG-012-token-expire`       |
+| `chore/description`          | `develop`    | `develop`                        | `chore/update-dependencies`      |
+| `release/sprint-N`           | `develop`    | `main` (puis `main` → `develop`) | `release/sprint-1`               |
+| `hotfix/description`         | `main`       | `main` et `develop`              | `hotfix/login-crash`             |
+
+Noms de branches : minuscules, sans accents, mots séparés par des tirets.
+
+### Branches du Sprint 1 (déjà créées)
+
+| Branche                                        | Tâche | Responsable |
+| ---------------------------------------------- | ----- | ----------- |
+| `feature/US-010-connexion`                     | T-008 | Louay       |
+| `feature/US-011-deconnexion`                   | T-009 | Mohamed Ali |
+| `feature/US-013-profil`                        | T-010 | Yassine     |
+| `feature/US-020-gestion-utilisateurs`          | T-011 | Meriem      |
+| `feature/US-021-attribution-roles`             | T-012 | Shamseddine |
+| `feature/US-022-rbac`                          | T-013 | Rami        |
+| `feature/US-030-creation-client`               | T-014 | Fatma       |
+| `feature/US-031-modification-archivage-client` | T-015 | Fares       |
+| `feature/US-033-contacts-client`               | T-016 | Bechir      |
+| `feature/US-100-creation-projet`               | T-017 | Mohamed     |
+| `feature/US-101-statut-projet`                 | T-018 | Salmen      |
+| `feature/US-102-liste-projets`                 | T-019 | Bechir      |
+
+**Fondations à merger en priorité** (les autres tâches en dépendent) : modèle des rôles (22/12), modèles user, client et project (23/12),
+JwtAuthGuard + client API + AuthProvider + `@Roles` (24/12). Rebaser régulièrement sa branche sur `develop` pour les récupérer.
+
+## 3. Au quotidien
+
+```bash
+# Récupérer sa branche
+git fetch origin
+git checkout feature/US-030-creation-client
+
+# Se remettre à jour avec develop (à faire souvent, et toujours avant une migration Prisma)
+git fetch origin
+git rebase origin/develop
+git push --force-with-lease          # uniquement sur SA branche de feature, jamais sur develop/main
+
+# Vérifier avant de pousser
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
+## 4. Commits
+
+Format [Conventional Commits](https://www.conventionalcommits.org/fr/) : `type(scope): description (US-xxx)`
+
+| Type       | Usage                                           |
+| ---------- | ----------------------------------------------- |
+| `feat`     | Nouvelle fonctionnalité                         |
+| `fix`      | Correction de bug                               |
+| `test`     | Ajout ou modification de tests                  |
+| `refactor` | Restructuration sans changement de comportement |
+| `docs`     | Documentation                                   |
+| `chore`    | Outillage, dépendances, configuration           |
+| `ci`       | GitHub Actions                                  |
+| `style`    | Formatage uniquement                            |
+
+Scope = le domaine : `auth`, `users`, `roles`, `clients`, `contacts`, `projects`, `web`, `api`, `db`…
+
+## 5. Pull Requests
+
+1. Titre : `[US-030] Création d'un client` – cible : `develop`.
+2. Remplir le modèle : lien vers l'issue (`Closes #12`), résumé, critères d'acceptation, comment tester, captures d'écran.
+3. Signaler dans la PR : nouvelle dépendance (et pourquoi), nouvelle migration, fichier d'une autre tâche modifié.
+4. Au moins **1 approbation**, **CI verte**, conversations résolues, branche à jour avec `develop`.
+5. **Personne ne merge sa propre PR.** Merge en **squash**, puis suppression de la branche.
+
+### Relire une PR
+
+- Les critères d'acceptation sont-ils tous couverts ?
+- Les routes sont-elles protégées (`@Roles`) ? Les DTO validés ? Swagger documenté ?
+- Les tests demandés par la fiche de tâche sont-ils présents ?
+- Le code reste-t-il dans le périmètre de la user story ?
+
+## 6. Base de données (Prisma)
+
+- Un fichier `.prisma` par domaine dans `apps/api/prisma/schema/`. Ne modifier que celui de son domaine (sinon : accord du responsable).
+- **Une migration par PR**, créée **après** un rebase sur `develop` : `pnpm --filter api prisma migrate dev --name <description>`.
+- Ne jamais modifier une migration déjà mergée.
+- En cas de conflit : rebaser, supprimer sa migration non mergée, la recréer.
+
+## 7. Fin de sprint – livraison
+
+```bash
+git checkout develop && git pull
+git checkout -b release/sprint-1
+# corrections de dernière minute uniquement, puis PR release/sprint-1 → main
+# après le merge :
+git checkout main && git pull
+git tag -a v0.1.0 -m "Sprint 1"
+git push origin v0.1.0
+# reporter main dans develop (PR main → develop) si des corrections ont été faites sur la release
+```
+
+## 8. Sécurité
+
+- Ne jamais committer `.env`, des mots de passe, des jetons ou des données réelles de clients.
+- Un secret poussé par erreur doit être **changé immédiatement** (le supprimer de l'historique ne suffit pas).

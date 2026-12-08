@@ -1,0 +1,49 @@
+name: Bug
+description: Signaler un comportement incorrect
+title: '[BUG] '
+labels: ['bug']
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      placeholder: |
+        1. Se connecter en tant que PM
+        2. Aller sur /clients
+        3. Cliquer sur…
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Résultat attendu
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Résultat obtenu
+      description: Message d'erreur, capture d'écran, logs de la console ou de l'API.
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Sévérité
+      options:
+        - Bloquante – empêche d'utiliser une fonctionnalité principale
+        - Majeure – fonctionnalité dégradée, contournement possible
+        - Mineure – gêne limitée
+        - Cosmétique – affichage, texte
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Environnement
+      placeholder: Branche develop, Chrome 140, rôle PM
+  - type: input
+    id: us
+    attributes:
+      label: User story liée
+      placeholder: US-030

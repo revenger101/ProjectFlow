@@ -1,0 +1,7 @@
+// =============================================================================
+// client.prisma – Client and ClientContact models
+// Owners:
+//   - Client        : Fatma  – T-014 (US-030 Création d'un client, fields of §4.2)
+//   - ClientContact : Bechir – T-016 (US-033 Contacts du client)
+// Archiving (US-031) is handled by Fares – T-015.
+// =============================================================================

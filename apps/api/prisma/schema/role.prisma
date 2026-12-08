@@ -1,0 +1,7 @@
+// =============================================================================
+// role.prisma – Role model
+// Owner: Shamseddine – T-012 (US-021 Attribution des rôles)
+//
+// 7 roles: Super Admin, Team Lead, PM, Développeur, Designer, QA, Client.
+// Role codes are also exported from packages/shared.
+// =============================================================================

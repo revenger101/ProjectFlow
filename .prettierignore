@@ -1,0 +1,11 @@
+node_modules
+dist
+.next
+coverage
+pnpm-lock.yaml
+apps/api/prisma/migrations
+apps/api/src/generated
+apps/web/src/components/ui
+apps/web/AGENTS.md
+apps/web/next-env.d.ts
+.github/modernize

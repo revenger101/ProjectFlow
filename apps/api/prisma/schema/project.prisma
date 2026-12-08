@@ -1,0 +1,6 @@
+// =============================================================================
+// project.prisma – Project, ProjectMember and status history
+// Owners:
+//   - Project, ProjectMember          : Mohamed – T-017 (US-100, fields of §11.2)
+//   - ProjectStatus enum + history    : Salmen  – T-018 (US-101, statuses of §11.3)
+// =============================================================================

@@ -1,0 +1,21 @@
+# Development image of the web app (hot reload). Build context: repository root.
+FROM node:24-alpine
+
+RUN npm install --global pnpm@12.26.0
+WORKDIR /app
+
+# 1. Dependencies (cached layer: re-run only when a manifest changes)
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages/shared ./packages/shared
+COPY apps/web/package.json ./apps/web/
+RUN pnpm install --frozen-lockfile --filter web...
+
+# 2. Sources (src/ and public/ are overridden by the bind mounts of docker-compose.yml)
+COPY apps/web ./apps/web
+
+WORKDIR /app/apps/web
+EXPOSE 3000
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Listen on all interfaces so the app is reachable from the host.
+CMD ["pnpm", "exec", "next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]

@@ -1,0 +1,38 @@
+// =============================================================================
+// base.prisma – generator, datasource and cross-cutting models
+// Owner: Team Lead (Sprint 0, US-003). Changes must be agreed in a PR review.
+//
+// Each domain has its own file in this folder. Edit only the file of your
+// domain; changes to another file must be agreed with its owner (see CLAUDE.md).
+// =============================================================================
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  // ESM + NodeNext: generated files import each other with .js extensions
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Journal of sensitive actions (CDC §19.2): role changes, deactivations, archiving...
+model AuditLog {
+  id        String   @id @default(uuid())
+  /// Action code, e.g. USER_ROLE_CHANGED, CLIENT_ARCHIVED
+  action    String
+  /// Entity name, e.g. User, Client, Project
+  entity    String
+  entityId  String
+  /// Author of the action (null for system actions)
+  userId    String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

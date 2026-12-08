@@ -1,0 +1,26 @@
+{
+  "name": "projectflow",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ProjectFlow – plateforme de gestion du cycle de vie des projets de Sesame Junior Entreprise",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24.15",
+    "pnpm": ">=12"
+  },
+  "scripts": {
+    "postinstall": "pnpm --filter @projectflow/shared build",
+    "dev": "pnpm --filter @projectflow/shared build && pnpm --parallel --recursive dev",
+    "build": "pnpm --recursive build",
+    "lint": "pnpm --recursive --if-present lint",
+    "typecheck": "pnpm --recursive --if-present typecheck",
+    "test": "pnpm --recursive --if-present test",
+    "test:e2e": "pnpm --filter api test:e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.0.0",
+    "typescript": "6.0.3"
+  }
+}
