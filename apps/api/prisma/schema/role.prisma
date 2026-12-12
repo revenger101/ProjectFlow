@@ -5,3 +5,25 @@
 // 7 roles: Super Admin, Team Lead, PM, Développeur, Designer, QA, Client.
 // Role codes are also exported from packages/shared.
 // =============================================================================
+
+/// Role codes – keep in sync with ROLE_CODES in packages/shared/src/roles.ts
+/// (same values, same order; checked by src/roles/role-codes.spec.ts).
+enum RoleCode {
+  SUPER_ADMIN
+  TEAM_LEAD
+  PROJECT_MANAGER
+  DEVELOPER
+  DESIGNER
+  QA
+  CLIENT
+}
+
+/// The 7 roles of the platform, created by the seed (prisma/seed.ts).
+model Role {
+  id    String   @id @default(uuid())
+  code  RoleCode @unique
+  /// Label shown in the interface, e.g. "Super Administrateur"
+  label String
+
+  @@map("roles")
+}
