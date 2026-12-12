@@ -1,6 +1,26 @@
 // =============================================================================
 // role.prisma – Role model
 // Owner: Shamseddine – T-012 (US-021 Attribution des rôles)
+
+
+enum RoleCode {
+  SUPER_ADMIN
+  TEAM_LEAD
+  PROJECT_MANAGER
+  DEVELOPER
+  DESIGNER
+  QA
+  CLIENT
+}
+
+model Role {
+  id    String   @id @default(uuid())
+  code  RoleCode @unique
+  label String
+
+  users User[]
+}
+
 //
 // 7 roles: Super Admin, Team Lead, PM, Développeur, Designer, QA, Client.
 // Role codes are also exported from packages/shared.

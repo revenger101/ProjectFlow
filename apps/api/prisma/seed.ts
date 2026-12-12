@@ -9,6 +9,7 @@ import path from 'node:path';
 import { config as loadEnv } from 'dotenv';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import bcrypt from 'bcrypt';
 
 loadEnv({ path: path.resolve(import.meta.dirname, '../../../.env'), quiet: true });
 
@@ -21,8 +22,38 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) })
 
 async function main(): Promise<void> {
   await prisma.$connect();
-  // T-011 (Meriem): upsert the Super Admin here.
-  console.log('Seed: nothing to seed yet (Super Admin added in T-011).');
+
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.SEED_ADMIN_PASSWORD;
+
+  if (!email || !password) {
+    throw new Error(
+      'SEED_ADMIN_EMAIL et SEED_ADMIN_PASSWORD doivent être définis dans le fichier .env',
+    );
+  }
+
+
+  const role = await prisma.role.upsert({
+    where: { code: 'SUPER_ADMIN' },
+    update: {},
+    create: { code: 'SUPER_ADMIN', label: 'Super Administrateur' },
+  });
+
+  const passwordHash = await bcrypt.hash(password, 12);
+
+  await prisma.user.upsert({
+    where: { email },
+    update: {}, 
+    create: {
+      email,
+      passwordHash,
+      firstName: 'Super',
+      lastName: 'Admin',
+      roleId: role.id,
+    },
+  });
+
+  console.log(`Super Admin prêt : ${email}`);
 }
 
 main()
