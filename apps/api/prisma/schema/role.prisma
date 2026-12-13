@@ -1,8 +1,13 @@
 // =============================================================================
 // role.prisma – Role model
 // Owner: Shamseddine – T-012 (US-021 Attribution des rôles)
+//
+// 7 roles: Super Admin, Team Lead, PM, Développeur, Designer, QA, Client.
+// Role codes are also exported from packages/shared.
+// =============================================================================
 
-
+/// Role codes – keep in sync with ROLE_CODES in packages/shared/src/roles.ts
+/// (same values, same order; checked by src/roles/role-codes.spec.ts).
 enum RoleCode {
   SUPER_ADMIN
   TEAM_LEAD
@@ -13,15 +18,15 @@ enum RoleCode {
   CLIENT
 }
 
+/// The 7 roles of the platform, created by the seed (prisma/seed.ts).
 model Role {
   id    String   @id @default(uuid())
   code  RoleCode @unique
+  /// Label shown in the interface, e.g. "Super Administrateur"
   label String
 
+  /// Relation with T-011 (Meriem): users having this role
   users User[]
-}
 
-//
-// 7 roles: Super Admin, Team Lead, PM, Développeur, Designer, QA, Client.
-// Role codes are also exported from packages/shared.
-// =============================================================================
+  @@map("roles")
+}

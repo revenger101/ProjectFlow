@@ -2,9 +2,13 @@
  * @projectflow/shared
  *
  * Constantes et types partagés entre l'API (NestJS) et le Web (Next.js).
- * Voir README.md pour le contenu prévu au Sprint 1.
+ * Voir README.md pour le contenu et les responsables.
  */
 
+// Rôles – Shamseddine (T-012)
+export * from './roles.js';
+
+// Statuts de projet – Salmen (T-018)
 export const PROJECT_STATUSES = [
   "PROPOSITION",
   "PREPARATION",
