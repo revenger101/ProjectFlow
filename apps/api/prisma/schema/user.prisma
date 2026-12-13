@@ -18,6 +18,7 @@ model User {
   updatedAt    DateTime @updatedAt
 
   @@index([roleId])
+  @@map("users")
 }
 
 
