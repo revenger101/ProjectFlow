@@ -6,9 +6,10 @@ Suivi de l’implémentation de la fiche de tâche Sprint 1. Ce document complè
 
 ### API
 
+- `GET /api/users/me` : consulter les informations du profil de l’utilisateur connecté.
 - `PATCH /api/users/me` : modifier le prénom et le nom de l’utilisateur connecté.
-- `PATCH /api/users/me/password` : vérifier l’ancien mot de passe, appliquer la politique commune, puis enregistrer le nouveau mot de passe avec le service de hachage partagé.
-- `POST /api/users/me/avatar` : accepter une image JPG ou PNG de 2 Mo maximum et l’enregistrer dans le dossier `uploads` du serveur.
+- `PATCH /api/users/me/password` : vérifier l’ancien mot de passe, appliquer la politique commune, puis enregistrer le nouveau mot de passe haché.
+- `POST /api/users/me/avatar` : accepter une image JPG ou PNG de 2 Mo maximum et l’enregistrer dans `uploads/avatars` du serveur.
 - `GET /api/users/me/projects` : lister les projets où l’utilisateur connecté est Team Lead ou membre.
 
 ### Interface
@@ -26,39 +27,26 @@ Suivi de l’implémentation de la fiche de tâche Sprint 1. Ce document complè
 
 ## Dépendances et coordination
 
-| Responsable         | Élément à intégrer                                                                                   |
-| ------------------- | ---------------------------------------------------------------------------------------------------- |
-| Louay — T-008       | `GET /api/auth/me`, `AuthProvider`, client API et fonctions de hachage/vérification du mot de passe. |
-| Meriem — T-011      | Modèle `User` avec `firstName`, `lastName`, `avatarUrl` et politique commune du mot de passe.        |
-| Mohamed — T-017     | Relations `Project` / `ProjectMember` nécessaires à la liste des projets.                            |
-| Salmen — T-018      | Composant `StatusBadge` pour le statut des projets.                                                  |
-| Mohamed Ali — T-009 | Menu utilisateur partagé et lien « Mon profil ».                                                     |
-| Rami — T-013        | Matrice des permissions à appliquer avec `@Roles`.                                                   |
-
-Les trois dépendances formelles de T-010 sont T-008, T-011 et T-017. Les autres éléments sont des intégrations partagées ou une exigence de la Definition of Done.
+| Responsable         | Élément à intégrer                                                                               | État local (après merge `US-020`)                    |
+| ------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| Meriem — T-011      | Modèle `User` avec `firstName`, `lastName`, `avatarUrl` et politique commune du mot de passe.    | Intégré localement via merge `US-020`.               |
+| Louay — T-008       | `GET /api/auth/me`, `JwtAuthGuard`, `AuthProvider`, `src/lib/api` et service de hachage partagé. | En attente (`req.user` et `src/lib/api` manquants).  |
+| Mohamed — T-017     | Relations `Project` / `ProjectMember` nécessaires à la liste des projets.                        | En attente (`project.prisma` vide).                  |
+| Salmen — T-018      | Composant `StatusBadge` pour le statut des projets.                                              | En attente (`PROJECT_STATUSES` seul dans `develop`). |
+| Mohamed Ali — T-009 | Menu utilisateur partagé et lien « Mon profil ».                                                 | En attente.                                          |
+| Rami — T-013        | Matrice des permissions à appliquer avec `@Roles`.                                               | En attente.                                          |
 
 ## Suivi de la Definition of Done
 
-| Critère                                         | État       | Preuve / élément restant                                                                                                                                                                                                                               |
-| ----------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Nom, photo et mot de passe modifiables          | En cours   | Interface de démonstration et DTO prêts; aucune route n’enregistre encore les modifications.                                                                                                                                                           |
-| Projets de l’utilisateur consultables           | En cours   | L’interface utilise des données d’exemple; relation T-017 et endpoint restent à intégrer.                                                                                                                                                              |
-| Tâches signalées comme disponibles au Sprint 3  | Préparé    | État vide présent dans `/profile`.                                                                                                                                                                                                                     |
-| Ancien mot de passe incorrect refusé            | À vérifier | Test et endpoint bloqués par l’intégration T-008/T-011.                                                                                                                                                                                                |
-| Photo de plus de 2 Mo refusée                   | Partiel    | Utilitaire serveur de validation MIME/taille ajouté et couvert par un test unitaire; le rejet HTTP attend l’endpoint d’upload.                                                                                                                         |
-| E2E : `PATCH /api/users/me` met à jour le nom   | À vérifier | Endpoint, modèle `User` et guard d’authentification requis.                                                                                                                                                                                            |
-| Routes protégées avec `@Roles` selon la matrice | À vérifier | Intégrer T-013 et confirmer les rôles avec Rami.                                                                                                                                                                                                       |
-| Format, lint, typecheck, tests et build verts   | Partiel    | `pnpm format:check`, `pnpm lint`, typecheck API/web, tests unitaires API (18) et build API passent. `pnpm build` échoue quand Next.js tente de télécharger Geist depuis Google Fonts; E2E non lancé car PostgreSQL ne répond pas sur `127.0.0.1:5432`. |
-| PR relue et fusionnée dans `develop`            | À faire    | Une autre personne doit approuver et effectuer le merge.                                                                                                                                                                                               |
-| Démonstration acceptée par le Product Owner     | À faire    | À confirmer en Sprint Review.                                                                                                                                                                                                                          |
-
-## Blocages d’intégration connus
-
-- `User` et ses champs de profil ne sont pas encore définis dans `user.prisma` (T-011).
-- Le service de hachage/vérification et l’authentification ne sont pas encore présents (T-008); la protection par rôles dépend aussi de T-013.
-- Le modèle de projet et la relation de membre ne sont pas encore définis (T-017).
-- Ces absences empêchent les handlers API, l’intégration des formulaires et les tests demandés contre les routes finales. Le travail provisoire ci-dessus ne remplace pas ces critères.
-
-## État de l’aperçu frontend
-
-Le composant prévoit le formulaire du nom et l’aperçu de la photo côté navigateur. Leur exécution reste à confirmer. Le tableau « Mes projets » utilise une ligne d’exemple. Aucun de ces aperçus ne représente encore des données persistées. Les intégrations API, `StatusBadge` et `UserMenu` doivent remplacer les éléments provisoires avant que les critères correspondants soient considérés comme terminés.
+| Critère                                         | État                     | Preuve / élément restant                                                                                                                                                                                  |
+| ----------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nom, photo et mot de passe modifiables          | Backend prêt / UI locale | `ProfileController` + `ProfileService` implémentés (`GET/PATCH /users/me`, `PATCH /users/me/password`, `POST /users/me/avatar`); branchement front en attente de `T-008` (`src/lib/api`, `AuthProvider`). |
+| Projets de l’utilisateur consultables           | En attente               | `GET /api/users/me/projects` et tableau « Mes projets » bloqués par `T-017` (`Project` / `ProjectMember`) et `T-018` (`StatusBadge`).                                                                     |
+| Tâches signalées comme disponibles au Sprint 3  | Préparé                  | État vide présent dans `/profile`.                                                                                                                                                                        |
+| Ancien mot de passe incorrect refusé            | Fait (unitaire)          | Couvert dans `apps/api/src/users/profile.service.spec.ts` contre `bcrypt` et `ProfileService.changePassword`.                                                                                             |
+| Photo de plus de 2 Mo refusée                   | Fait (unitaire)          | Couvert dans `profile-avatar-validation.spec.ts` et `profile.service.spec.ts` (`ProfileService.uploadAvatar`).                                                                                            |
+| E2E : `PATCH /api/users/me` met à jour le nom   | À faire                  | Nécessite `JwtAuthGuard` (`T-008`) pour authentifier `req.user` en E2E et PostgreSQL actif.                                                                                                               |
+| Routes protégées avec `@Roles` selon la matrice | À faire                  | Intégrer `JwtAuthGuard` (`T-008`) et `@Roles` (`T-013`).                                                                                                                                                  |
+| Format, lint, typecheck, tests et build verts   | Partiel                  | API lint, typecheck, unit tests et build à vérifier après ajout de `ProfileService`; `apps/web` dépend de `@/lib/api` (`T-008`) introduit par `US-020`.                                                   |
+| PR relue et fusionnée dans `develop`            | À faire                  | Attendre d’abord le merge de `US-020`, `T-008` et `T-017` dans `develop`, puis rebaser `feature/US-013-profil`.                                                                                           |
+| Démonstration acceptée par le Product Owner     | À faire                  | À confirmer en Sprint Review.                                                                                                                                                                             |

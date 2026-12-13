@@ -1,17 +1,19 @@
 import { Module } from '@nestjs/common';
-import { UsersService } from './users.services.js';
+import { ProfileController } from './profile.controller.js';
+import { ProfileService } from './profile.service.js';
 import { UsersController } from './users.controller.js';
+import { UsersService } from './users.services.js';
 
 /**
- * UsersModule – empty in Sprint 0, registered in AppModule to avoid merge conflicts.
- * Owners (Sprint 1):
+ * UsersModule – Sprint 1
+ * Owners:
  *   - Meriem – T-011 (US-020 Gestion des utilisateurs)
  *   - Yassine – T-010 (US-013 Profil)
- * See README.md in this folder.
+ * ProfileController is registered before UsersController so `/users/me*` matches before `/users/:id`.
  */
 @Module({
-  controllers: [UsersController],
-  providers: [UsersService],
+  controllers: [ProfileController, UsersController],
+  providers: [ProfileService, UsersService],
   exports: [UsersService],
 })
 export class UsersModule {}
