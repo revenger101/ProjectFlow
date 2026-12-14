@@ -5,3 +5,49 @@
 //   - ClientContact : Bechir – T-016 (US-033 Contacts du client)
 // Archiving (US-031) is handled by Fares – T-015.
 // =============================================================================
+
+/// Client kind – keep in sync with CLIENT_TYPES in packages/shared/src/clients.ts.
+enum ClientType {
+  ENTREPRISE
+  PARTICULIER
+}
+
+/// Client lifecycle status – keep in sync with CLIENT_STATUSES in packages/shared/src/clients.ts.
+/// A new client is always ACTIF; INACTIF and ARCHIVE are driven by US-031 (T-015, Fares).
+enum ClientStatus {
+  ACTIF
+  INACTIF
+  ARCHIVE
+}
+
+/// A client of Sesame Junior Entreprise (US-030, T-014 – fields of §4.2).
+model Client {
+  id         String       @id @default(uuid())
+  /// Company or person name (required).
+  name       String
+  type       ClientType   @default(ENTREPRISE)
+  /// Secteur d'activité.
+  industry   String?
+  /// Forme juridique (SARL, SA, SUARL...).
+  legalForm  String?
+  /// Matricule fiscal, unique when provided.
+  taxId      String?      @unique
+  /// Registre national des entreprises.
+  rne        String?
+  email      String
+  phone      String?
+  website    String?
+  address    String?
+  city       String?
+  postalCode String?
+  country    String       @default("Tunisie")
+  notes      String?
+  status     ClientStatus @default(ACTIF)
+  /// Set when the client is archived (US-031, T-015).
+  archivedAt DateTime?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([status])
+  @@map("clients")
+}
