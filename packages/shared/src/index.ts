@@ -24,3 +24,4 @@ export const PROJECT_STATUSES = [
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 export * from './clients.js';
+export * from './projects.js';

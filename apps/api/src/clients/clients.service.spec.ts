@@ -35,16 +35,30 @@ function storedClient(overrides: Record<string, unknown> = {}) {
 describe('ClientsService', () => {
   let service: ClientsService;
   const prisma = {
-    client: { findUnique: vi.fn(), create: vi.fn() },
+    client: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
   };
 
   beforeEach(async () => {
+    prisma.client.findMany.mockReset();
     prisma.client.findUnique.mockReset();
     prisma.client.create.mockReset();
     const moduleRef = await Test.createTestingModule({
       providers: [ClientsService, { provide: PrismaService, useValue: prisma }],
     }).compile();
     service = moduleRef.get(ClientsService);
+  });
+
+  it('lists clients filtered by status when provided', async () => {
+    prisma.client.findMany.mockResolvedValue([storedClient()]);
+
+    const result = await service.findAll({ status: 'ACTIF' });
+
+    expect(prisma.client.findMany).toHaveBeenCalledWith({
+      where: { status: 'ACTIF' },
+      orderBy: { name: 'asc' },
+    });
+    expect(result).toHaveLength(1);
+    expect(result[0]?.status).toBe('ACTIF');
   });
 
   it('creates a client with only the required fields and returns the default values', async () => {

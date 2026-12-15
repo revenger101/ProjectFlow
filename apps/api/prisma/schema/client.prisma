@@ -45,6 +45,7 @@ model Client {
   status     ClientStatus @default(ACTIF)
   /// Set when the client is archived (US-031, T-015).
   archivedAt DateTime?
+  projects   Project[]
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
