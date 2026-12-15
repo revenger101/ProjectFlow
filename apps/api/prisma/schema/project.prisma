@@ -4,3 +4,84 @@
 //   - Project, ProjectMember          : Mohamed – T-017 (US-100, fields of §11.2)
 //   - ProjectStatus enum + history    : Salmen  – T-018 (US-101, statuses of §11.3)
 // =============================================================================
+
+/// Project lifecycle statuses – keep in sync with PROJECT_STATUSES in packages/shared/src/index.ts.
+enum ProjectStatus {
+  PROPOSITION
+  PREPARATION
+  PLANIFICATION
+  EN_DEVELOPPEMENT
+  EN_TEST
+  EN_LIVRAISON
+  TERMINE
+  SUSPENDU
+  ANNULE
+}
+
+/// Project priorities – keep in sync with PROJECT_PRIORITIES in packages/shared/src/projects.ts.
+enum Priority {
+  BASSE
+  MOYENNE
+  HAUTE
+  CRITIQUE
+}
+
+/// A Sesame Junior Entreprise project (US-100, T-017 – fields of §11.2).
+model Project {
+  id            String                 @id @default(uuid())
+  name          String
+  clientId      String
+  client        Client                 @relation(fields: [clientId], references: [id])
+  teamLeadId    String
+  teamLead      User                   @relation("ProjectTeamLead", fields: [teamLeadId], references: [id])
+  description   String?
+  objectives    String?
+  startDate     DateTime?
+  deadline      DateTime?
+  budget        Decimal?               @db.Decimal(12, 2)
+  priority      Priority               @default(MOYENNE)
+  status        ProjectStatus          @default(PROPOSITION)
+  technologies  String[]               @default([])
+  gitUrl        String?
+  members       ProjectMember[]
+  statusHistory ProjectStatusHistory[]
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@index([clientId])
+  @@index([teamLeadId])
+  @@index([status])
+  @@map("projects")
+}
+
+/// Simple project-user membership relation (T-017, full Teams module arrives in Sprint 2).
+model ProjectMember {
+  projectId String
+  userId    String
+  joinedAt  DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+/// Audit trail of project status transitions (US-101, T-018).
+model ProjectStatusHistory {
+  id             String        @id @default(uuid())
+  projectId      String
+  previousStatus ProjectStatus
+  newStatus      ProjectStatus
+  comment        String?
+  userId         String
+  createdAt      DateTime      @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation("ProjectStatusHistoryAuthor", fields: [userId], references: [id])
+
+  @@index([projectId])
+  @@index([userId])
+  @@map("project_status_history")
+}

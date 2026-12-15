@@ -3,12 +3,21 @@ import { Prisma, type Client as ClientEntity } from '../generated/prisma/client.
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ClientResponseDto } from './dto/client-response.dto.js';
 import { CreateClientDto } from './dto/create-client.dto.js';
+import { QueryClientsDto } from './dto/query-clients.dto.js';
 
 const TAX_ID_TAKEN = 'Un client avec ce matricule fiscal existe déjà';
 
 @Injectable()
 export class ClientsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async findAll(query: QueryClientsDto): Promise<ClientResponseDto[]> {
+    const clients = await this.prisma.client.findMany({
+      where: query.status ? { status: query.status } : undefined,
+      orderBy: { name: 'asc' },
+    });
+    return clients.map((client) => this.toResponseDto(client));
+  }
 
   async create(dto: CreateClientDto): Promise<ClientResponseDto> {
     if (dto.taxId) {
