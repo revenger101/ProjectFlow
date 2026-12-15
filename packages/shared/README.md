@@ -16,6 +16,7 @@ Le paquet est compilé dans `dist/` (automatiquement après `pnpm install`, et e
 | ------------------------------------------------------------------------------- | ----------------------------- | -------------- |
 | Codes des rôles (Super Admin, Team Lead, PM, Développeur, Designer, QA, Client) | Shamseddine                   | T-012 (US-021) |
 | Statuts de projet (§11.3)                                                       | Salmen                        | T-018 (US-101) |
+| Types et statuts de client (`ClientType`, `ClientStatus`, `ClientDto`)          | Fatma                         | T-014 (US-030) |
 | Types des DTO échangés entre l'API et le Web                                    | chaque responsable de domaine | —              |
 
 Règle : aucune dépendance à NestJS, Prisma ou React dans ce paquet, uniquement du TypeScript pur.
