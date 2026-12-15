@@ -2,22 +2,32 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { RoleCode } from "@projectflow/shared";
 import { Camera, FolderKanban, ListTodo, LockKeyhole, UserRound } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { StatusBadge } from "@/components/layout/status-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RoleBadge } from "@/features/roles/components/role-badge";
+import {
+  changeMyPassword,
+  fetchMyProfile,
+  fetchMyProjects,
+  resolveAvatarUrl,
+  updateMyProfile,
+  uploadMyAvatar,
+  type MyProject,
+} from "@/features/users/profile-api";
 import {
   changeProfilePasswordSchema,
   profileDetailsSchema,
   type ChangeProfilePasswordValues,
   type ProfileDetailsValues,
 } from "@/features/users/profile-schemas";
-
-const sampleProjects = [{ id: "sample-1", name: "Projet exemple", client: "Client exemple", status: "En cours" }];
 
 const maxAvatarSize = 2 * 1024 * 1024;
 
@@ -32,7 +42,15 @@ function initials(name: string) {
 }
 
 export function ProfileWorkspace() {
-  const [displayName, setDisplayName] = useState("Yassine");
+  const [displayName, setDisplayName] = useState("Chargement...");
+  const [email, setEmail] = useState<string | null>(null);
+  const [roleCode, setRoleCode] = useState<RoleCode | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [projects, setProjects] = useState<MyProject[]>([]);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const avatarPreviewUrl = useRef<string | null>(null);
   const [avatarMessage, setAvatarMessage] = useState("");
@@ -41,21 +59,57 @@ export function ProfileWorkspace() {
 
   const profileForm = useForm<ProfileDetailsValues>({
     resolver: zodResolver(profileDetailsSchema),
-    defaultValues: { firstName: "Yassine", lastName: "" },
+    defaultValues: { firstName: "", lastName: "" },
   });
   const passwordForm = useForm<ChangeProfilePasswordValues>({
     resolver: zodResolver(changeProfilePasswordSchema),
     defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
   });
 
-  useEffect(
-    () => () => {
-      if (avatarPreviewUrl.current) URL.revokeObjectURL(avatarPreviewUrl.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([fetchMyProfile(), fetchMyProjects()])
+      .then(([profileResult, projectsResult]) => {
+        if (!active) return;
 
-  function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+        if (profileResult.status === "fulfilled") {
+          const profile = profileResult.value;
+          setDisplayName(`${profile.firstName} ${profile.lastName}`.trim());
+          setEmail(profile.email);
+          setRoleCode(profile.role.code);
+          setAvatarPreview(resolveAvatarUrl(profile.avatarUrl));
+          profileForm.reset({ firstName: profile.firstName, lastName: profile.lastName });
+        } else {
+          const message =
+            profileResult.reason instanceof Error
+              ? profileResult.reason.message
+              : "Impossible de charger votre profil.";
+          setDisplayName("Profil indisponible");
+          setProfileMessage(message);
+        }
+
+        if (projectsResult.status === "fulfilled") {
+          setProjects(projectsResult.value);
+          setProjectsError(null);
+        } else {
+          setProjectsError(
+            projectsResult.reason instanceof Error
+              ? projectsResult.reason.message
+              : "Impossible de charger vos projets.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingProfile(false);
+      });
+
+    return () => {
+      active = false;
+      if (avatarPreviewUrl.current) URL.revokeObjectURL(avatarPreviewUrl.current);
+    };
+  }, [profileForm]);
+
+  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -75,17 +129,67 @@ export function ProfileWorkspace() {
     const nextPreviewUrl = URL.createObjectURL(file);
     avatarPreviewUrl.current = nextPreviewUrl;
     setAvatarPreview(nextPreviewUrl);
-    setAvatarMessage("Aperçu local prêt. L’envoi sera connecté à l’API du profil.");
-    event.target.value = "";
+    setAvatarMessage("Envoi de la photo en cours...");
+    setUploadingAvatar(true);
+
+    try {
+      const updated = await uploadMyAvatar(file);
+      const serverUrl = resolveAvatarUrl(updated.avatarUrl);
+      if (serverUrl) {
+        if (avatarPreviewUrl.current) {
+          URL.revokeObjectURL(avatarPreviewUrl.current);
+          avatarPreviewUrl.current = null;
+        }
+        setAvatarPreview(serverUrl);
+      }
+      setAvatarMessage("Photo de profil mise à jour.");
+      toast.success("Photo de profil mise à jour.");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Erreur lors de l’envoi de la photo.";
+      setAvatarMessage(message);
+      toast.error(message);
+    } finally {
+      setUploadingAvatar(false);
+      event.target.value = "";
+    }
   }
 
-  function saveProfile(values: ProfileDetailsValues) {
-    setDisplayName(`${values.firstName} ${values.lastName}`.trim());
-    setProfileMessage("Aperçu local mis à jour. L’enregistrement serveur reste à connecter.");
+  async function saveProfile(values: ProfileDetailsValues) {
+    setSavingProfile(true);
+    setProfileMessage("");
+    try {
+      const updated = await updateMyProfile(values);
+      setDisplayName(`${updated.firstName} ${updated.lastName}`.trim());
+      profileForm.reset({ firstName: updated.firstName, lastName: updated.lastName });
+      setProfileMessage("Profil mis à jour.");
+      toast.success("Profil mis à jour.");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Impossible de mettre à jour le profil.";
+      setProfileMessage(message);
+      toast.error(message);
+    } finally {
+      setSavingProfile(false);
+    }
   }
 
-  function preparePasswordChange() {
-    setPasswordMessage("Le formulaire est prêt. La vérification sera faite par l’API du profil.");
+  async function preparePasswordChange(values: ChangeProfilePasswordValues) {
+    setSavingPassword(true);
+    setPasswordMessage("");
+    try {
+      const result = await changeMyPassword({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      });
+      passwordForm.reset();
+      setPasswordMessage(result.message);
+      toast.success(result.message);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Impossible de modifier le mot de passe.";
+      setPasswordMessage(message);
+      toast.error(message);
+    } finally {
+      setSavingPassword(false);
+    }
   }
 
   return (
@@ -97,9 +201,12 @@ export function ProfileWorkspace() {
               <div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
                 <UserRound aria-hidden="true" className="size-5" />
               </div>
-              <div className="space-y-1">
-                <CardTitle>Informations personnelles</CardTitle>
-                <CardDescription>Modifiez votre nom et choisissez une photo de profil.</CardDescription>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <CardTitle>{displayName}</CardTitle>
+                  {roleCode ? <RoleBadge role={roleCode} /> : null}
+                </div>
+                <CardDescription>{email ?? "Modifiez votre nom et choisissez une photo de profil."}</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -115,6 +222,7 @@ export function ProfileWorkspace() {
                   id="profile-avatar"
                   type="file"
                   accept="image/jpeg,image/png"
+                  disabled={uploadingAvatar || loadingProfile}
                   aria-describedby="profile-avatar-help profile-avatar-message"
                   onChange={handleAvatarChange}
                 />
@@ -167,7 +275,9 @@ export function ProfileWorkspace() {
                 <p role="status" aria-live="polite" className="text-muted-foreground text-sm">
                   {profileMessage}
                 </p>
-                <Button type="submit">Enregistrer le profil</Button>
+                <Button type="submit" disabled={savingProfile || loadingProfile}>
+                  {savingProfile ? "Enregistrement..." : "Enregistrer le profil"}
+                </Button>
               </div>
             </form>
           </CardContent>
@@ -253,8 +363,8 @@ export function ProfileWorkspace() {
                 <p role="status" aria-live="polite" className="text-muted-foreground text-sm">
                   {passwordMessage}
                 </p>
-                <Button type="submit" variant="outline">
-                  Mettre à jour le mot de passe
+                <Button type="submit" variant="outline" disabled={savingPassword || loadingProfile}>
+                  {savingPassword ? "Mise à jour..." : "Mettre à jour le mot de passe"}
                 </Button>
               </div>
             </form>
@@ -276,37 +386,49 @@ export function ProfileWorkspace() {
             </div>
           </CardHeader>
           <CardContent className="pt-4">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[24rem] text-left text-sm">
-                <thead className="text-muted-foreground border-b text-xs uppercase tracking-wide">
-                  <tr>
-                    <th scope="col" className="px-2 py-3 font-medium">
-                      Projet
-                    </th>
-                    <th scope="col" className="px-2 py-3 font-medium">
-                      Client
-                    </th>
-                    <th scope="col" className="px-2 py-3 font-medium">
-                      Statut
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {sampleProjects.map((project) => (
-                    <tr key={project.id}>
-                      <td className="px-2 py-4 font-medium">{project.name}</td>
-                      <td className="text-muted-foreground px-2 py-4">{project.client}</td>
-                      <td className="px-2 py-4">
-                        <Badge variant="secondary">{project.status}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="text-muted-foreground mt-3 text-xs">
-                Données d’exemple en attendant l’intégration des projets.
+            {loadingProfile ? (
+              <p className="text-muted-foreground py-4 text-sm">Chargement de vos projets...</p>
+            ) : projectsError ? (
+              <p role="alert" className="text-destructive py-4 text-sm">
+                {projectsError}
               </p>
-            </div>
+            ) : projects.length === 0 ? (
+              <div className="bg-muted/60 rounded-xl px-4 py-5 text-center">
+                <p className="font-medium">Aucun projet associé pour le moment.</p>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  Vos projets apparaîtront ici dès que vous serez Team Lead ou membre.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[24rem] text-left text-sm">
+                  <thead className="text-muted-foreground border-b text-xs uppercase tracking-wide">
+                    <tr>
+                      <th scope="col" className="px-2 py-3 font-medium">
+                        Projet
+                      </th>
+                      <th scope="col" className="px-2 py-3 font-medium">
+                        Client
+                      </th>
+                      <th scope="col" className="px-2 py-3 font-medium">
+                        Statut
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {projects.map((project) => (
+                      <tr key={project.id}>
+                        <td className="px-2 py-4 font-medium">{project.name}</td>
+                        <td className="text-muted-foreground px-2 py-4">{project.client.name}</td>
+                        <td className="px-2 py-4">
+                          <StatusBadge status={project.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </CardContent>
         </Card>
 

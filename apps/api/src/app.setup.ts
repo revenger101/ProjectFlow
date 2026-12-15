@@ -1,5 +1,7 @@
+import path from 'node:path';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 export const API_PREFIX = 'api';
@@ -23,6 +25,12 @@ export function configureApp(app: INestApplication): void {
     origin: config.getOrThrow<string>('WEB_URL'),
     credentials: true,
   });
+
+  if ('useStaticAssets' in app && typeof app.useStaticAssets === 'function') {
+    (app as NestExpressApplication).useStaticAssets(path.resolve(process.cwd(), 'uploads'), {
+      prefix: '/uploads/',
+    });
+  }
 }
 
 export function setupSwagger(app: INestApplication): void {

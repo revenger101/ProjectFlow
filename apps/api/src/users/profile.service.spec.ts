@@ -17,11 +17,15 @@ describe('ProfileService', () => {
       findUnique: vi.fn(),
       update: vi.fn(),
     },
+    project: {
+      findMany: vi.fn(),
+    },
   };
 
   beforeEach(async () => {
     prisma.user.findUnique.mockReset();
     prisma.user.update.mockReset();
+    prisma.project.findMany.mockReset();
     tempDir = await mkdtemp(path.join(os.tmpdir(), 'projectflow-profile-'));
     vi.spyOn(process, 'cwd').mockReturnValue(tempDir);
 
@@ -148,5 +152,58 @@ describe('ProfileService', () => {
     prisma.user.findUnique.mockResolvedValue(null);
 
     await expect(service.getProfile('missing')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('retourne les projets où l’utilisateur est Team Lead ou membre', async () => {
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1' });
+    prisma.project.findMany.mockResolvedValue([
+      {
+        id: 'p1',
+        name: 'ProjectFlow',
+        status: 'EN_DEVELOPPEMENT',
+        teamLeadId: 'u1',
+        client: { id: 'c1', name: 'Sesame JE' },
+      },
+      {
+        id: 'p2',
+        name: 'Portail Client',
+        status: 'PLANIFICATION',
+        teamLeadId: 'u2',
+        client: { id: 'c2', name: 'Acme' },
+      },
+    ]);
+
+    const result = await service.getMyProjects('u1');
+
+    expect(prisma.project.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [{ teamLeadId: 'u1' }, { members: { some: { userId: 'u1' } } }],
+        },
+      }),
+    );
+    expect(result).toEqual([
+      {
+        id: 'p1',
+        name: 'ProjectFlow',
+        status: 'EN_DEVELOPPEMENT',
+        client: { id: 'c1', name: 'Sesame JE' },
+        isTeamLead: true,
+      },
+      {
+        id: 'p2',
+        name: 'Portail Client',
+        status: 'PLANIFICATION',
+        client: { id: 'c2', name: 'Acme' },
+        isTeamLead: false,
+      },
+    ]);
+  });
+
+  it('lève NotFoundException pour getMyProjects si l’utilisateur est introuvable', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+
+    await expect(service.getMyProjects('missing')).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.project.findMany).not.toHaveBeenCalled();
   });
 });

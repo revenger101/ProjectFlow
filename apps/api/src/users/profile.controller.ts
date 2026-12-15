@@ -23,9 +23,8 @@ type AuthenticatedRequest = Request & {
   };
 };
 
-// TODO (T-008, Louay): replace extractUserId with @CurrentUser() once JwtAuthGuard is global.
+// Protected by global JwtAuthGuard (T-008, Louay), which populates req.user = { id, role }.
 // TODO (T-013, Rami): add @Roles(...) according to the permissions matrix.
-// TODO (T-017, Mohamed): add GET /users/me/projects once Project and ProjectMember exist in Prisma.
 @ApiTags('users')
 @ApiBearerAuth()
 @Controller('users/me')
@@ -36,6 +35,14 @@ export class ProfileController {
   @ApiOperation({ summary: 'Consulter le profil de l’utilisateur connecté' })
   getMe(@Req() req: AuthenticatedRequest) {
     return this.profileService.getProfile(this.extractUserId(req));
+  }
+
+  @Get('projects')
+  @ApiOperation({
+    summary: 'Lister les projets dont l’utilisateur connecté est Team Lead ou membre',
+  })
+  getMyProjects(@Req() req: AuthenticatedRequest) {
+    return this.profileService.getMyProjects(this.extractUserId(req));
   }
 
   @Patch()

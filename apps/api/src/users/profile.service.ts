@@ -2,14 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import bcrypt from 'bcrypt';
+import { comparePassword, hashPassword } from '../auth/password.util.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ChangeMyPasswordDto } from './dto/change-my-password.dto.js';
 import { UpdateMyProfileDto } from './dto/update-my-profile.dto.js';
 import { validateProfileAvatar } from './profile-avatar-validation.js';
 
-const BCRYPT_ROUNDS = 12;
 const USER_NOT_FOUND = 'Utilisateur introuvable.';
 const AVATAR_UPLOAD_URL_PREFIX = '/uploads/avatars/';
 
@@ -36,6 +35,17 @@ export type UploadedAvatarFile = {
   buffer: Buffer;
 };
 
+export type MyProjectItem = {
+  id: string;
+  name: string;
+  status: string;
+  client: {
+    id: string;
+    name: string;
+  };
+  isTeamLead: boolean;
+};
+
 @Injectable()
 export class ProfileService {
   private readonly avatarsDir = path.resolve(process.cwd(), 'uploads', 'avatars');
@@ -49,6 +59,36 @@ export class ProfileService {
     });
     if (!user) throw new NotFoundException(USER_NOT_FOUND);
     return user;
+  }
+
+  async getMyProjects(userId: string): Promise<MyProjectItem[]> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
+    if (!user) throw new NotFoundException(USER_NOT_FOUND);
+
+    const projects = await this.prisma.project.findMany({
+      where: {
+        OR: [{ teamLeadId: userId }, { members: { some: { userId } } }],
+      },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        teamLeadId: true,
+        client: { select: { id: true, name: true } },
+      },
+      orderBy: [{ updatedAt: 'desc' }, { name: 'asc' }],
+    });
+
+    return projects.map((project) => ({
+      id: project.id,
+      name: project.name,
+      status: project.status,
+      client: project.client,
+      isTeamLead: project.teamLeadId === userId,
+    }));
   }
 
   async updateProfile(userId: string, dto: UpdateMyProfileDto) {
@@ -74,13 +114,12 @@ export class ProfileService {
     });
     if (!user) throw new NotFoundException(USER_NOT_FOUND);
 
-    const matches = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    const matches = await comparePassword(dto.currentPassword, user.passwordHash);
     if (!matches) {
       throw new BadRequestException('Le mot de passe actuel est incorrect.');
     }
 
-    // TODO (T-008, Louay): switch to the shared password hashing service once AuthModule exports it.
-    const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    const passwordHash = await hashPassword(dto.newPassword);
     await this.prisma.user.update({
       where: { id: userId },
       data: { passwordHash },

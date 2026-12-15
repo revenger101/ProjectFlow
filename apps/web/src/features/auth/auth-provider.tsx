@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { apiFetch, clearToken, getToken, setToken } from "@/lib/api";
 
 export type AuthUser = { id: string; name: string; role: string };
@@ -68,10 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(
-    () => ({ user, loading, login, clearSession }),
-    [user, loading, login, clearSession],
-  );
+  const value = useMemo(() => ({ user, loading, login, clearSession }), [user, loading, login, clearSession]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
