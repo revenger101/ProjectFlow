@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { UsersService } from './users.services.js';
+import { UsersController } from './users.controller.js';
 
 /**
  * UsersModule – empty in Sprint 0, registered in AppModule to avoid merge conflicts.
@@ -7,5 +9,9 @@ import { Module } from '@nestjs/common';
  *   - Yassine – T-010 (US-013 Profil)
  * See README.md in this folder.
  */
-@Module({})
+@Module({
+  controllers: [UsersController],
+  providers: [UsersService],
+  exports: [UsersService],
+})
 export class UsersModule {}

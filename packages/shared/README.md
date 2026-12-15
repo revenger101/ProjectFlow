@@ -5,7 +5,7 @@ Constantes et types TypeScript partagés entre `apps/api` et `apps/web`.
 ## Utilisation
 
 ```ts
-import {} from /* ... */ '@projectflow/shared';
+import { ROLE_CODES, ROLE_LABELS, type RoleCode } from '@projectflow/shared';
 ```
 
 Le paquet est compilé dans `dist/` (automatiquement après `pnpm install`, et en mode watch avec `pnpm dev`).

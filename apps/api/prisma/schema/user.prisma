@@ -1,7 +1,27 @@
 // =============================================================================
 // user.prisma – User model
 // Owner: Meriem – T-011 (US-020 Gestion des utilisateurs)
-//
+
+
+model User {
+  id           String   @id @default(uuid())
+  firstName    String
+  lastName     String
+  email        String   @unique
+  passwordHash String
+  avatarUrl    String?
+  isActive     Boolean  @default(true)
+  tokenVersion Int      @default(0)
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([roleId])
+  @@map("users")
+}
+
+
 // Also used by: Louay (T-008, password hash), Mohamed Ali (T-009, tokenVersion),
 // Yassine (T-010, profile fields). Agree changes with the owner.
 // =============================================================================
