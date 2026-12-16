@@ -5,3 +5,46 @@
 //   - ClientContact : Bechir – T-016 (US-033 Contacts du client)
 // Archiving (US-031) is handled by Fares – T-015.
 // =============================================================================
+enum ClientStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+model Client {
+  id               String          @id @default(uuid()) @db.Uuid
+  name             String
+  type             String
+  sector           String?
+  address          String?
+  phone            String?
+  email            String?
+  internalNotes    String?
+  commercialStatus String?
+  status           ClientStatus    @default(ACTIVE)
+  responsibleId    String          @db.Uuid
+  responsible      User            @relation("ClientResponsible", fields: [responsibleId], references: [id])
+  contacts         ClientContact[]
+  projects         Project[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([status])
+  @@index([responsibleId])
+}
+
+model ClientContact {
+  id        String   @id @default(uuid()) @db.Uuid
+  clientId  String   @db.Uuid
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  firstName String
+  lastName  String
+  jobTitle  String?
+  email     String
+  phone     String?
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([clientId, email])
+  @@index([clientId, isPrimary])
+}
