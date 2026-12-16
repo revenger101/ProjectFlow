@@ -1,27 +1,24 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { PageHeader } from "@/components/layout/page-header";
-import { PlaceholderCard } from "@/components/layout/placeholder-card";
+'use client';
 
-// /clients/[id]/edit
-// Owner: Fares – T-015 (US-031 Modification et archivage)
+import { useParams } from 'next/navigation';
+import { ClientStatus, RoleCode } from '@projectflow/shared';
+import { ClientContactsSection } from '@/features/contacts/components/client-contacts-section';
+import { useAuth } from '@/lib/auth';
 
-export const metadata: Metadata = { title: "Modifier le client" };
+export default function ClientDetailIntegrationExample() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
 
-// Cache Components: the page is not async; params are awaited inside <Suspense>
-// so that the rest of the page stays in the static shell.
-export default function ClientsIdEditPage({ params }: PageProps<"/clients/[id]/edit">) {
+  // À remplacer par le statut réel chargé depuis le hook/service client (US-030/031)
+  const clientStatus: ClientStatus = ClientStatus.ACTIVE;
+
+  const canManageContacts =
+    (user?.role === RoleCode.SUPER_ADMIN || user?.role === RoleCode.TEAM_LEAD) &&
+    clientStatus === ClientStatus.ACTIVE;
+
   return (
-    <>
-      <PageHeader title="Modifier le client" description="Modification et archivage d’un client." />
-      <Suspense fallback={<Skeleton className="h-6 w-40" />}>
-        {params.then(({ id }) => (
-          <Badge variant="outline">Identifiant : {id}</Badge>
-        ))}
-      </Suspense>
-      <PlaceholderCard userStory="US-031 Modification et archivage" task="T-015" owner="Fares" />
-    </>
+    <div className="space-y-6">
+      <ClientContactsSection clientId={id} canManage={canManageContacts} />
+    </div>
   );
 }
