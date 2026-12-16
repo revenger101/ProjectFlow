@@ -1,17 +1,13 @@
-import type { Metadata } from "next";
-import { PageHeader } from "@/components/layout/page-header";
-import { PlaceholderCard } from "@/components/layout/placeholder-card";
+'use client';
 
-// /projects
-// Owner: Bechir – T-019 (US-102 Liste des projets)
-
-export const metadata: Metadata = { title: "Projets" };
+import { RoleCode } from '@projectflow/shared';
+import { ProjectsListView } from '@/features/projects/components/projects-list-view';
+import { useAuth } from '@/lib/auth';
 
 export default function ProjectsPage() {
-  return (
-    <>
-      <PageHeader title="Projets" description="Liste des projets, filtrable par statut, client et priorité." />
-      <PlaceholderCard userStory="US-102 Liste des projets" task="T-019" owner="Bechir" />
-    </>
-  );
+  const { user } = useAuth();
+  const canCreateProject =
+    user?.role === RoleCode.SUPER_ADMIN || user?.role === RoleCode.TEAM_LEAD;
+
+  return <ProjectsListView canCreateProject={canCreateProject} />;
 }
