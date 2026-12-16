@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module';
+import { ContactsController } from './contacts.controller';
+import { ContactsService } from './contacts.service';
 
-/**
- * ContactsModule – empty in Sprint 0, registered in AppModule to avoid merge conflicts.
- * Owners (Sprint 1):
- *   - Bechir – T-016 (US-033 Contacts du client)
- * See README.md in this folder.
- */
-@Module({})
+@Module({
+  imports: [PrismaModule],
+  controllers: [ContactsController],
+  providers: [ContactsService],
+  exports: [ContactsService],
+})
 export class ContactsModule {}
