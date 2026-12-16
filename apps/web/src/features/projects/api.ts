@@ -1,4 +1,4 @@
-import type { ClientDto, ProjectDto } from "@projectflow/shared";
+import type { ClientDto, ProjectDto, ProjectStatus } from "@projectflow/shared";
 import { apiFetch } from "@/lib/api";
 import type { UsersPage } from "../users/types";
 import type { CreateProjectPayload } from "./types";
@@ -24,4 +24,30 @@ export function createProject(payload: CreateProjectPayload): Promise<ProjectDto
 
 export function fetchProject(id: string): Promise<ProjectDto> {
   return apiFetch<ProjectDto>(`/projects/${id}`);
+}
+
+export type ProjectStatusHistoryEntry = {
+  id: string;
+  projectId: string;
+  previousStatus: ProjectStatus;
+  newStatus: ProjectStatus;
+  comment?: string;
+  userId: string;
+  createdAt: string;
+};
+
+export function updateProjectStatus(
+  id: string,
+  payload: { status: ProjectStatus; comment?: string },
+): Promise<{ id: string; status: ProjectStatus }> {
+  return apiFetch<{ id: string; status: ProjectStatus }>(`/projects/${id}/status`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export function fetchProjectStatusHistory(
+  id: string,
+): Promise<ProjectStatusHistoryEntry[]> {
+  return apiFetch<ProjectStatusHistoryEntry[]>(`/projects/${id}/status-history`);
 }
