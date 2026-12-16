@@ -68,7 +68,12 @@ describe('ProjectsService', () => {
     prisma.project.update.mockReset();
     prisma.projectStatusHistory.create.mockReset();
     prisma.projectStatusHistory.findMany.mockReset();
-    prisma.$transaction.mockReset();
+
+    // $transaction invokes the callback with the same prisma mocks
+    // so tests can configure prisma.project.findUnique/update etc.
+    prisma.$transaction = vi.fn((callback: (p: typeof prisma) => unknown) =>
+      Promise.resolve(callback(prisma)),
+    );
 
     const moduleRef = await Test.createTestingModule({
       providers: [ProjectsService, { provide: PrismaService, useValue: prisma }],
@@ -185,5 +190,45 @@ describe('ProjectsService', () => {
     expect(project.status).toBe('PROPOSITION');
 
     await expect(service.findOne(PROJECT_ID)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('changeStatus creates a history row on each status change', async () => {
+    const historyRow = {
+      id: 'history-1',
+      projectId: PROJECT_ID,
+      previousStatus: 'PROPOSITION',
+      newStatus: 'EN_DEVELOPPEMENT',
+      comment: 'Début du développement',
+      userId: TEAM_LEAD_ID,
+      createdAt: NOW,
+    };
+
+    prisma.project.findUnique.mockResolvedValue(storedProject({ status: 'PROPOSITION' }));
+    prisma.project.update.mockResolvedValue(storedProject({ status: 'EN_DEVELOPPEMENT' }));
+    prisma.projectStatusHistory.create.mockResolvedValue(historyRow);
+
+    const result = await service.changeStatus(PROJECT_ID, { status: 'EN_DEVELOPPEMENT', comment: 'Début du développement' }, TEAM_LEAD_ID);
+
+    expect(result.status).toBe('EN_DEVELOPPEMENT');
+    expect(prisma.projectStatusHistory.create).toHaveBeenCalledWith({
+      data: {
+        projectId: PROJECT_ID,
+        previousStatus: 'PROPOSITION',
+        newStatus: 'EN_DEVELOPPEMENT',
+        comment: 'Début du développement',
+        userId: TEAM_LEAD_ID,
+      },
+    });
+  });
+
+  it.each([['TERMINE'], ['ANNULE']])('rejects status change when project is in final status %s', async (finalStatus) => {
+    prisma.project.findUnique.mockResolvedValue(storedProject({ status: finalStatus }));
+
+    await expect(
+      service.changeStatus(PROJECT_ID, { status: 'PROPOSITION' }, TEAM_LEAD_ID),
+    ).rejects.toThrow(/terminé ou annulé/i);
+
+    expect(prisma.project.update).not.toHaveBeenCalled();
+    expect(prisma.projectStatusHistory.create).not.toHaveBeenCalled();
   });
 });
