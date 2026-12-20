@@ -19,7 +19,8 @@ model User {
   statusHistoryChanges ProjectStatusHistory[] @relation("ProjectStatusHistoryAuthor")
   createdAt            DateTime               @default(now())
   updatedAt    DateTime @updatedAt
-
+  cdcs         Cdc[]        @relation("CdcAuthor")
+  cdcVersions  CdcVersion[] @relation("CdcVersionAuthor")
   @@index([roleId])
   @@map("users")
 }

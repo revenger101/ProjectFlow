@@ -1,0 +1,55 @@
+// =============================================================================
+// cdc.prisma - Cdc and CdcVersion models
+// Owner: Louay - T-024 (US-050 Creation du CDC)
+// Used by: Shamseddine (T-025, status), Yassine (T-026, versions),
+// Mohamed Ali (T-027, contract), Mohamed (T-017, Project).
+// =============================================================================
+
+/// Proposed values, to confirm with Shamseddine (T-025 workflow).
+enum CdcStatus {
+  DRAFT
+  IN_REVIEW
+  VALIDATED
+}
+
+model Cdc {
+  id                   String       @id @default(uuid())
+  /// Project (T-017, Mohamed) and Client (T-014, Fatma) are not merged yet:
+  /// plain ids for now, add the @relation lines once their models exist.
+  projectId            String
+  clientId             String
+  title                String
+  status               CdcStatus    @default(DRAFT)
+  authorId             String
+  author               User         @relation("CdcAuthor", fields: [authorId], references: [id])
+  /// Working copy edited by the autosave (autosave never creates a version).
+  /// Shape: { "<sectionKey>": "<content>" }
+  draftSections        Json
+  /// Number of the last saved version (0 = no version yet)
+  currentVersionNumber Int          @default(0)
+  versions             CdcVersion[]
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  @@index([projectId])
+  @@index([clientId])
+  @@index([authorId])
+  @@map("cdcs")
+}
+
+model CdcVersion {
+  id        String   @id @default(uuid())
+  cdcId     String
+  cdc       Cdc      @relation(fields: [cdcId], references: [id], onDelete: Cascade)
+  number    Int
+  /// Snapshot of all the sections at the time of the version
+  sections  Json
+  authorId  String
+  author    User     @relation("CdcVersionAuthor", fields: [authorId], references: [id])
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@unique([cdcId, number])
+  @@index([authorId])
+  @@map("cdc_versions")
+}
