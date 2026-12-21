@@ -23,6 +23,16 @@ export class CdcService {
     });
   }
 
+  /** The most recent CDC of a project. */
+  async findByProject(projectId: string) {
+    const cdc = await this.prisma.cdc.findFirst({
+      where: { projectId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!cdc) throw new NotFoundException(NOT_FOUND);
+    return { ...cdc, template: CDC_SECTIONS };
+  }
+
   async findOne(id: string) {
     const cdc = await this.prisma.cdc.findUnique({ where: { id } });
     if (!cdc) throw new NotFoundException(NOT_FOUND);

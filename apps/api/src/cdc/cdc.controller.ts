@@ -21,6 +21,12 @@ export class CdcController {
     return this.cdc.create(projectId, dto, req.user.id);
   }
 
+  @Get('projects/:projectId/cdc')
+  @ApiOperation({ summary: "Lire le CDC d'un projet" })
+  findByProject(@Param('projectId', ParseUUIDPipe) projectId: string) {
+    return this.cdc.findByProject(projectId);
+  }
+
   @Get('cdc/:id')
   @ApiOperation({ summary: 'Lire un CDC (brouillon et mod\u00e8le de sections)' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {

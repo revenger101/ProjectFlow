@@ -17,7 +17,7 @@ model Cdc {
   /// Project (T-017, Mohamed) and Client (T-014, Fatma) are not merged yet:
   /// plain ids for now, add the @relation lines once their models exist.
   projectId            String
-  clientId             String
+  clientId             String?
   title                String
   status               CdcStatus    @default(DRAFT)
   authorId             String

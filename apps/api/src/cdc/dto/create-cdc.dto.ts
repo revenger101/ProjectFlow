@@ -1,9 +1,10 @@
-import { IsNotEmpty, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
 export class CreateCdcDto {
-  // TODO (T-017, Mohamed): once Project exists, take the client and title from the project.
+  // TODO (T-017, Mohamed): once Project exists, take the client from the project.
+  @IsOptional()
   @IsUUID()
-  clientId!: string;
+  clientId?: string;
 
   @IsString()
   @IsNotEmpty()
