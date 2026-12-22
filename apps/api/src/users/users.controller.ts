@@ -13,11 +13,13 @@ import { CreateUserDto } from './dto/create-user.dto.js';
 import { UsersService } from './users.services.js';
 import { QueryUsersDto } from './dto/query-users.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
-
+import { PERMISSIONS } from '@projectflow/shared';
+import { Roles } from '../common/decorators/roles.decorator.js';
 // TODO (T-013, Rami) : ajouter @Roles(RoleCode.SUPER_ADMIN) sur toute la classe
 // dès que RolesGuard est fusionné dans develop.
 @ApiTags('users')
 @ApiBearerAuth()
+@Roles(...PERMISSIONS['users:manage'])
 @Controller('users')
 export class UsersController {
   constructor(private readonly users: UsersService) {}

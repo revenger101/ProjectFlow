@@ -1,0 +1,8 @@
+import type { RoleCode } from './roles.js';
+
+export const PERMISSIONS = {
+  'users:manage': ['SUPER_ADMIN'],
+  'clients:manage': ['SUPER_ADMIN', 'TEAM_LEAD'],
+  'projects:create': ['SUPER_ADMIN', 'TEAM_LEAD'],
+  'projects:status': ['SUPER_ADMIN', 'TEAM_LEAD', 'PROJECT_MANAGER'],
+} as const satisfies Record<string, readonly RoleCode[]>;
