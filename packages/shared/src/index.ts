@@ -26,3 +26,4 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export * from './clients.js';
 export * from './projects.js';
 export * from './permissions.js';
+export * from './document-permissions.js';

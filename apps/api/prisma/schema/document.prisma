@@ -1,0 +1,68 @@
+// =============================================================================
+// document.prisma - Document, DocumentPermission and AccessDeniedLog models
+// Owner: Salmen – T-032 (US-073 Permissions des documents)
+// Depends on: T-029 (Fares) document routes, T-013 (Rami) RolesGuard
+// Relations to User/Project are scalar ids only for now; T-029 will add
+// the opposite relation fields on User/Project when document routes exist.
+// =============================================================================
+
+/// Document category – drives the default permission rules.
+enum DocumentCategory {
+  CONTRAT
+  FACTURE
+  DEVIS
+  BON_DE_LIVRAISON
+  COMPTE_RENDU
+  AUTRE
+}
+
+/// A document attached to a project (US-073, T-032).
+model Document {
+  id          String          @id @default(uuid())
+  title       String
+  category    DocumentCategory
+  fileUrl     String?
+  projectId   String?
+  ownerId     String
+  permissions DocumentPermission[]
+  accessLogs  AccessDeniedLog[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([projectId])
+  @@index([ownerId])
+  @@index([category])
+  @@map("documents")
+}
+
+/// Who can view/edit a document, by role (US-073, T-032).
+/// Default rules per category are enforced by the seed / migration.
+model DocumentPermission {
+  id           String         @id @default(uuid())
+  document     Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentId   String
+  role         RoleCode
+  canView      Boolean        @default(true)
+  canEdit      Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@unique([documentId, role])
+  @@index([role])
+  @@map("document_permissions")
+}
+
+/// One row per access refusal (US-073, T-032).
+model AccessDeniedLog {
+  id        String   @id @default(uuid())
+  userId    String
+  document  Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentId String
+  action    String   // DOWNLOAD, EDIT, VIEW_VERSIONS, ...
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([documentId])
+  @@index([createdAt])
+  @@map("access_denied_logs")
+}
