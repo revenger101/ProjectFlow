@@ -27,7 +27,7 @@ describe('Roles (e2e)', () => {
   });
 
   it('GET /api/roles → 200 with the 7 roles in display order', async () => {
-    const { token } = await createUserWithToken(app, 'DEVELOPER');
+    const { token } = await createUserWithToken(app, 'SUPER_ADMIN');
     const response = await request(app.getHttpServer())
       .get('/api/roles')
       .auth(token, { type: 'bearer' })
@@ -48,5 +48,9 @@ describe('Roles (e2e)', () => {
   it('GET /api/roles is documented in Swagger', async () => {
     const response = await request(app.getHttpServer()).get('/api/docs-json').expect(200);
     expect(response.body.paths).toHaveProperty('/api/roles');
+  });
+  it('GET /api/roles → 403 for a developer', async () => {
+    const { token } = await createUserWithToken(app, 'DEVELOPER');
+    await request(app.getHttpServer()).get('/api/roles').auth(token, { type: 'bearer' }).expect(403);
   });
 });
