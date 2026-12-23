@@ -8,8 +8,7 @@ export type Permission = keyof typeof PERMISSIONS;
 
 export function usePermission() {
   const { user } = useAuth();
-  return (permission: Permission) =>
-    !!user && (PERMISSIONS[permission] as readonly string[]).includes(user.role);
+  return (permission: Permission) => !!user && (PERMISSIONS[permission] as readonly string[]).includes(user.role);
 }
 
 export function Can({ permission, children }: { permission: Permission; children: ReactNode }) {

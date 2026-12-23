@@ -1,14 +1,21 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ClientsService } from './clients.service.js';
 import { ClientResponseDto } from './dto/client-response.dto.js';
 import { CreateClientDto } from './dto/create-client.dto.js';
 import { QueryClientsDto } from './dto/query-clients.dto.js';
+import { PERMISSIONS } from '@projectflow/shared';
+import { Roles } from '../common/decorators/roles.decorator.js';
 
-// TODO (T-013, Rami) : ajouter @Roles(...) sur la classe dès que RolesGuard et permissions.ts
-// sont fusionnés dans develop (US-022).
 @ApiTags('clients')
 @ApiBearerAuth()
+@Roles(...PERMISSIONS['clients:manage'])
 @Controller('clients')
 export class ClientsController {
   constructor(private readonly clientsService: ClientsService) {}
