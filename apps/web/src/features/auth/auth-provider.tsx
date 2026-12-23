@@ -36,19 +36,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   // On page load: if a token exists, ask the API who the user is.
-  useEffect(() => {
-    if (!getToken()) {
-      setLoading(false);
-      return;
-    }
-    apiFetch<MeResponse>("/auth/me")
-      .then((me) =>
+    useEffect(() => {
+    const request = getToken()
+      ? apiFetch<MeResponse>("/auth/me")
+      : Promise.resolve(null);
+
+    request
+      .then((me) => {
+        if (!me) return;
         setUser({
           id: me.id,
           name: `${me.firstName} ${me.lastName}`,
           role: me.role.code,
-        }),
-      )
+        });
+      })
       .catch(() => clearToken())
       .finally(() => setLoading(false));
   }, []);
