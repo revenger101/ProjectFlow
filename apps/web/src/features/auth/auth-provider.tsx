@@ -64,7 +64,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, []);
-  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await apiFetch<LoginResponse>("/auth/login", {
