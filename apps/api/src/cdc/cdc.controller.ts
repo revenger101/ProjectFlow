@@ -1,15 +1,19 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Roles } from '../common/decorators/roles.decorator.js';
 import { CdcService } from './cdc.service.js';
 import { CreateCdcDto } from './dto/create-cdc.dto.js';
 import { SaveSectionDto } from './dto/save-section.dto.js';
 
-// TODO (T-013, Rami): add @Roles(...) following the matrix once RolesGuard is merged.
+// Only the Super Admin and the Team Lead create and edit a CDC (permission cdc:edit).
+// Every other logged-in role can read.
 @ApiTags('cdc')
 @ApiBearerAuth()
 @Controller()
 export class CdcController {
   constructor(private readonly cdc: CdcService) {}
+
+  @Roles('SUPER_ADMIN', 'TEAM_LEAD')
 
   @Post('projects/:projectId/cdc')
   @ApiOperation({ summary: 'Cr\u00e9er un CDC avec les sections vides' })
@@ -32,6 +36,8 @@ export class CdcController {
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.cdc.findOne(id);
   }
+
+  @Roles('SUPER_ADMIN', 'TEAM_LEAD')
 
   @Patch('cdc/:id/sections/:key')
   @ApiOperation({ summary: 'Enregistrer une section du brouillon (sans cr\u00e9er de version)' })
