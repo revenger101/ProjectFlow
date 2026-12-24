@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/layout/status-badge";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchProject } from "@/features/projects/api";
+import { Can } from "@/features/auth/can";
 import { ChangeStatusDialog } from "./change-status-dialog";
 import { StatusHistoryTable } from "./status-history-table";
 
@@ -97,27 +98,31 @@ export function ProjectContent({ projectId }: { projectId: string }) {
             </div>
           )}
         </CardContent>
-        <CardFooter className="flex items-center gap-2">
-          <ChangeStatusDialog
-            projectId={project.id}
-            currentStatus={project.status}
-            onDone={async () => {
-              const updated = await fetchProject(projectId);
-              setProject(updated);
-              setHistoryKey((k) => k + 1);
-            }}
-          />
+                <CardFooter className="flex items-center gap-2">
+          <Can permission="projects:status">
+            <ChangeStatusDialog
+              projectId={project.id}
+              currentStatus={project.status}
+              onDone={async () => {
+                const updated = await fetchProject(projectId);
+                setProject(updated);
+                setHistoryKey((k) => k + 1);
+              }}
+            />
+          </Can>
         </CardFooter>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Historique des statuts</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <StatusHistoryTable key={historyKey} projectId={project.id} />
-        </CardContent>
-      </Card>
+      <Can permission="projects:status">
+        <Card>
+          <CardHeader>
+            <CardTitle>Historique des statuts</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StatusHistoryTable key={historyKey} projectId={project.id} />
+          </CardContent>
+        </Card>
+      </Can>
     </div>
   );
 }

@@ -4,13 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
-
+import { usePermission } from "@/features/auth/can";
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const can = usePermission();
+  const items = NAV_ITEMS.filter((item) => !item.permission || can(item.permission));
 
   return (
     <nav aria-label="Navigation principale" className="flex flex-col gap-1">
-      {NAV_ITEMS.map(({ title, href, icon: Icon }) => {
+      {items.map(({ title, href, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link

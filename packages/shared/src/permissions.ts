@@ -5,4 +5,5 @@ export const PERMISSIONS = {
   'clients:manage': ['SUPER_ADMIN', 'TEAM_LEAD'],
   'projects:create': ['SUPER_ADMIN', 'TEAM_LEAD'],
   'projects:status': ['SUPER_ADMIN', 'TEAM_LEAD', 'PROJECT_MANAGER'],
+  'cdc:write': ['SUPER_ADMIN', 'TEAM_LEAD'],
 } as const satisfies Record<string, readonly RoleCode[]>;

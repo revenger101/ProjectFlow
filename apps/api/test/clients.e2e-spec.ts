@@ -4,14 +4,17 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp } from './create-test-app.js';
-
+import { seedRoles } from '../src/roles/roles.seed.js';
+import { createUserWithToken } from './auth-helper.js';
 describe('Clients (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
-
+  let token: string;
   beforeAll(async () => {
     app = await createTestApp();
     prisma = app.get(PrismaService);
+    await seedRoles(prisma);
+    ({ token } = await createUserWithToken(app, 'TEAM_LEAD'));
   });
 
   beforeEach(async () => {
@@ -26,6 +29,7 @@ describe('Clients (e2e)', () => {
   it('POST /api/clients → 201 with the created client (required fields only)', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/clients')
+      .auth(token, { type: 'bearer' })
       .send({ name: 'Acme Tunisie', email: 'contact@acme.tn' })
       .expect(201);
 
@@ -74,6 +78,7 @@ describe('Clients (e2e)', () => {
 
     const response = await request(app.getHttpServer())
       .post('/api/clients')
+      .auth(token, { type: 'bearer' })
       .send(payload)
       .expect(201);
 
@@ -102,6 +107,7 @@ describe('Clients (e2e)', () => {
   it('POST /api/clients → 400 when a required field is missing', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/clients')
+      .auth(token, { type: 'bearer' })
       .send({ email: 'contact@acme.tn' })
       .expect(400);
 
@@ -112,6 +118,7 @@ describe('Clients (e2e)', () => {
   it('POST /api/clients → 400 when the email is invalid', async () => {
     await request(app.getHttpServer())
       .post('/api/clients')
+      .auth(token, { type: 'bearer' })
       .send({ name: 'Acme Tunisie', email: 'not-an-email' })
       .expect(400);
   });
@@ -119,16 +126,22 @@ describe('Clients (e2e)', () => {
   it('POST /api/clients → 400 when an unknown field is sent', async () => {
     await request(app.getHttpServer())
       .post('/api/clients')
+      .auth(token, { type: 'bearer' })
       .send({ name: 'Acme Tunisie', email: 'contact@acme.tn', isAdmin: true })
       .expect(400);
   });
 
   it('POST /api/clients → 409 when the taxId is already used', async () => {
     const payload = { name: 'Acme Tunisie', email: 'contact@acme.tn', taxId: '1234567/A/M/000' };
-    await request(app.getHttpServer()).post('/api/clients').send(payload).expect(201);
+    await request(app.getHttpServer())
+      .post('/api/clients')
+      .auth(token, { type: 'bearer' })
+      .send(payload)
+      .expect(201);
 
     await request(app.getHttpServer())
       .post('/api/clients')
+      .auth(token, { type: 'bearer' })
       .send({ ...payload, email: 'autre@acme.tn' })
       .expect(409);
     await expect(prisma.client.count()).resolves.toBe(1);
