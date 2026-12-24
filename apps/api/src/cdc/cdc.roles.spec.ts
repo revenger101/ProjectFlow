@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import { CdcController } from './cdc.controller.js';
 
-function contextFor(handler: () => unknown, role: string): ExecutionContext {
+function contextFor(handler: (...args: never[]) => unknown, role: string): ExecutionContext {
   return {
     getHandler: () => handler,
     getClass: () => CdcController,
