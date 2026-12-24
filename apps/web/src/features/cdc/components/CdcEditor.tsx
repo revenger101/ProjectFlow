@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createCdc, fetchProjectCdc, saveSection } from "../api";
 import type { Cdc } from "../types";
+import { usePermission } from "@/features/auth/can";
 
 const AUTOSAVE_DELAY = 2000;
 
@@ -43,6 +44,7 @@ type Load =
   | { kind: "ready"; cdc: Cdc };
 
 export function CdcEditor({ projectId }: { projectId: string }) {
+  const canWrite = usePermission()("cdc:write");
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -69,7 +71,10 @@ export function CdcEditor({ projectId }: { projectId: string }) {
           {TEXT.loadError}
         </p>
       )}
-      {load.kind === "empty" && (
+      {load.kind === "empty" && !canWrite && (
+        <p className="text-muted-foreground text-sm">{TEXT.noCdc}</p>
+      )}
+      {load.kind === "empty" && canWrite && (
         <CreateCdc
           projectId={projectId}
           onCreated={() => {
@@ -138,6 +143,7 @@ function indicator(state: SaveState, savedAt: Date | null): string {
 }
 
 function CdcWorkspace({ cdc }: { cdc: Cdc }) {
+  const canWrite = usePermission()("cdc:write");
   const [drafts, setDrafts] = useState<Record<string, string>>(cdc.draftSections);
   const [activeKey, setActiveKey] = useState(cdc.template[0].key);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -235,6 +241,7 @@ function CdcWorkspace({ cdc }: { cdc: Cdc }) {
             placeholder={TEXT.placeholder}
             aria-label={activeLabel}
             className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 min-h-[420px] w-full resize-y rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
+            readOnly={!canWrite}
           />
         </section>
       </div>

@@ -3,14 +3,15 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CdcService } from './cdc.service.js';
 import { CreateCdcDto } from './dto/create-cdc.dto.js';
 import { SaveSectionDto } from './dto/save-section.dto.js';
+import { PERMISSIONS } from '@projectflow/shared';
+import { Roles } from '../common/decorators/roles.decorator.js';
 
-// TODO (T-013, Rami): add @Roles(...) following the matrix once RolesGuard is merged.
 @ApiTags('cdc')
 @ApiBearerAuth()
 @Controller()
 export class CdcController {
   constructor(private readonly cdc: CdcService) {}
-
+  @Roles(...PERMISSIONS['cdc:write'])
   @Post('projects/:projectId/cdc')
   @ApiOperation({ summary: 'Cr\u00e9er un CDC avec les sections vides' })
   create(
@@ -32,7 +33,7 @@ export class CdcController {
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.cdc.findOne(id);
   }
-
+  @Roles(...PERMISSIONS['cdc:write'])
   @Patch('cdc/:id/sections/:key')
   @ApiOperation({ summary: 'Enregistrer une section du brouillon (sans cr\u00e9er de version)' })
   saveSection(
