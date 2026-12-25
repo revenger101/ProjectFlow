@@ -12,6 +12,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcrypt';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { seedRoles } from '../src/roles/roles.seed.js';
+import { seedSkills } from '../src/members/skills.seed.js';
 
 loadEnv({ path: path.resolve(import.meta.dirname, '../../../.env'), quiet: true });
 
@@ -29,6 +30,10 @@ async function main(): Promise<void> {
   await seedRoles(prisma);
   console.log('Seed: 7 roles created or updated.');
 
+  // T-033 (Meriem): starting list of skills.
+  await seedSkills(prisma);
+  console.log('Seed: skills created.');
+  
   // T-011 (Meriem): first Super Admin (idempotent, never overwrites an existing account).
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;

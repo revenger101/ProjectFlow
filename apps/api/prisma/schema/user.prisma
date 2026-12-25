@@ -21,6 +21,8 @@ model User {
   updatedAt    DateTime @updatedAt
   cdcs         Cdc[]        @relation("CdcAuthor")
   cdcVersions  CdcVersion[] @relation("CdcVersionAuthor")
+  memberProfile MemberProfile?
+  
   @@index([roleId])
   @@map("users")
 }

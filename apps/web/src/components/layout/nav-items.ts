@@ -1,4 +1,4 @@
-import { Building2, FolderKanban, LayoutDashboard, Users, type LucideIcon } from "lucide-react";
+import { Building2, FolderKanban, LayoutDashboard, Users, UsersRound, type LucideIcon } from "lucide-react";
 
 export type NavItem = {
   title: string;
@@ -14,5 +14,6 @@ export const NAV_ITEMS: NavItem[] = [
   { title: "Tableau de bord", href: "/dashboard", icon: LayoutDashboard },
   { title: "Clients", href: "/clients", icon: Building2 },
   { title: "Projets", href: "/projects", icon: FolderKanban },
+  { title: "Équipe", href: "/team", icon: UsersRound },
   { title: "Utilisateurs", href: "/admin/users", icon: Users },
 ];

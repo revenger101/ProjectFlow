@@ -10,6 +10,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { UsersModule } from './users/users.module.js';
+import { MembersModule } from './members/members.module.js';
 
 @Module({
   imports: [
@@ -30,6 +31,8 @@ import { UsersModule } from './users/users.module.js';
     ContactsModule,
     ProjectsModule,
     CdcModule,
+        // Domain modules (Sprint 2) 
+    MembersModule
   ],
 })
 export class AppModule {}

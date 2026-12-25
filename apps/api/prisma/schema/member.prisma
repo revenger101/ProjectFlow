@@ -1,0 +1,43 @@
+// =============================================================================
+// member.prisma – MemberProfile, Skill, MemberSkill
+// Owner: Meriem – T-033 (US-090 Profil et compétences)
+// Used by: Bechir (T-034, affectation), Ibrahim Gaha (T-035, charge)
+// =============================================================================
+
+model MemberProfile {
+  id          String        @id @default(uuid())
+  userId      String        @unique
+  user        User          @relation(fields: [userId], references: [id])
+  pole        String?
+  /// Heures disponibles par semaine (utilisées par la charge, T-035)
+  weeklyHours Int           @default(0)
+  /// Présentation
+  bio         String?
+  skills      MemberSkill[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("member_profiles")
+}
+
+model Skill {
+  id           String        @id @default(uuid())
+  name         String        @unique
+  category     String?
+  memberSkills MemberSkill[]
+
+  @@map("skills")
+}
+
+/// Niveau de 1 à 4 (contrôlé par l'API : DTO @Min(1) @Max(4))
+model MemberSkill {
+  memberProfileId String
+  memberProfile   MemberProfile @relation(fields: [memberProfileId], references: [id], onDelete: Cascade)
+  skillId         String
+  skill           Skill         @relation(fields: [skillId], references: [id])
+  level           Int
+
+  @@id([memberProfileId, skillId])
+  @@index([skillId])
+  @@map("member_skills")
+}
