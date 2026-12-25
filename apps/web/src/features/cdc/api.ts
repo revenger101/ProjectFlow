@@ -1,5 +1,10 @@
 import { ApiError, apiFetch } from "@/lib/api";
-import type { Cdc, SaveSectionResult } from "./types";
+import type {
+  Cdc,
+  CdcVersionDetail,
+  CdcVersionSummary,
+  SaveSectionResult,
+} from "./types";
 
 /** The CDC of a project, or null when the project has none yet. */
 export async function fetchProjectCdc(projectId: string): Promise<Cdc | null> {
@@ -20,4 +25,19 @@ export function saveSection(cdcId: string, key: string, content: string) {
     method: "PATCH",
     body: { content },
   });
+}
+
+export function createCdcVersion(cdcId: string, input: { comment?: string }) {
+  return apiFetch<CdcVersionDetail>(`/cdc/${cdcId}/versions`, {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function fetchCdcVersions(cdcId: string) {
+  return apiFetch<CdcVersionSummary[]>(`/cdc/${cdcId}/versions`);
+}
+
+export function fetchCdcVersion(versionId: string) {
+  return apiFetch<CdcVersionDetail>(`/cdc/versions/${versionId}`);
 }

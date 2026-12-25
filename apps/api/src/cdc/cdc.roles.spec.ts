@@ -19,6 +19,7 @@ describe('CdcController: acc\u00e8s par r\u00f4le', () => {
   it.each(['SUPER_ADMIN', 'TEAM_LEAD'])('%s peut cr\u00e9er et modifier un CDC', (role) => {
     expect(guard.canActivate(contextFor(proto.create, role))).toBe(true);
     expect(guard.canActivate(contextFor(proto.saveSection, role))).toBe(true);
+    expect(guard.canActivate(contextFor(proto.createVersion, role))).toBe(true);
   });
 
   it.each(['PROJECT_MANAGER', 'DEVELOPER', 'DESIGNER', 'QA', 'CLIENT'])(
@@ -28,6 +29,9 @@ describe('CdcController: acc\u00e8s par r\u00f4le', () => {
       expect(() => guard.canActivate(contextFor(proto.saveSection, role))).toThrow(
         ForbiddenException,
       );
+      expect(() => guard.canActivate(contextFor(proto.createVersion, role))).toThrow(
+        ForbiddenException,
+      );
     },
   );
 
@@ -35,6 +39,8 @@ describe('CdcController: acc\u00e8s par r\u00f4le', () => {
     for (const role of ['DEVELOPER', 'CLIENT', 'TEAM_LEAD']) {
       expect(guard.canActivate(contextFor(proto.findOne, role))).toBe(true);
       expect(guard.canActivate(contextFor(proto.findByProject, role))).toBe(true);
+      expect(guard.canActivate(contextFor(proto.listVersions, role))).toBe(true);
+      expect(guard.canActivate(contextFor(proto.findVersion, role))).toBe(true);
     }
   });
 });
