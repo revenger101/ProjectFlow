@@ -7,8 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PERMISSIONS, type RoleCode } from "@projectflow/shared";
+import { useAuth } from "@/features/auth/auth-provider";
 import { createCdc, fetchProjectCdc, saveSection } from "../api";
-import type { Cdc } from "../types";
+import type { Cdc, CdcVersionDetail } from "../types";
+import { CdcVersionsTab } from "./CdcVersionsTab";
+import { CreateVersionDialog } from "./CreateVersionDialog";
 
 const AUTOSAVE_DELAY = 2000;
 
@@ -25,8 +29,11 @@ const TEXT = {
   sections: "Sections",
   placeholder: "R\u00e9digez cette section\u2026",
   saving: "Enregistrement\u2026",
+  readOnly: "Lecture seule",
   dirty: "Modifications non enregistr\u00e9es",
   failed: "\u00c9chec de l'enregistrement",
+  tabEditor: "R\u00e9daction",
+  tabVersions: "Versions",
 } as const;
 
 const STATUS_LABEL: Record<string, string> = {
@@ -43,6 +50,8 @@ type Load =
   | { kind: "ready"; cdc: Cdc };
 
 export function CdcEditor({ projectId }: { projectId: string }) {
+  const { user, loading: authLoading } = useAuth();
+  const canEdit = !!user && (PERMISSIONS["cdc:edit"] as readonly string[]).includes(user.role as RoleCode);
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -64,12 +73,15 @@ export function CdcEditor({ projectId }: { projectId: string }) {
     <>
       <PageHeader title={TEXT.heading} description={TEXT.description} />
       {load.kind === "loading" && <Skeleton className="h-96 w-full" />}
+      {load.kind === "empty" && !canEdit && !authLoading && (
+        <p className="text-muted-foreground text-sm">{TEXT.noCdc}</p>
+      )}
       {load.kind === "error" && (
         <p role="alert" className="text-destructive text-sm">
           {TEXT.loadError}
         </p>
       )}
-      {load.kind === "empty" && (
+      {load.kind === "empty" && canEdit && (
         <CreateCdc
           projectId={projectId}
           onCreated={() => {
@@ -78,7 +90,7 @@ export function CdcEditor({ projectId }: { projectId: string }) {
           }}
         />
       )}
-      {load.kind === "ready" && <CdcWorkspace cdc={load.cdc} />}
+      {load.kind === "ready" && <CdcWorkspace cdc={load.cdc} canEdit={canEdit} />}
     </>
   );
 }
@@ -137,7 +149,14 @@ function indicator(state: SaveState, savedAt: Date | null): string {
   return "";
 }
 
-function CdcWorkspace({ cdc }: { cdc: Cdc }) {
+type WorkspaceTab = "editor" | "versions";
+
+function CdcWorkspace({ cdc, canEdit }: { cdc: Cdc; canEdit: boolean }) {
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("editor");
+  const [currentVersionNumber, setCurrentVersionNumber] = useState(
+    cdc.currentVersionNumber ?? 0,
+  );
+  const [versionsRefreshKey, setVersionsRefreshKey] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, string>>(cdc.draftSections);
   const [activeKey, setActiveKey] = useState(cdc.template[0].key);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -159,7 +178,24 @@ function CdcWorkspace({ cdc }: { cdc: Cdc }) {
     [cdc.id],
   );
 
+  const flushPendingSaves = useCallback(async () => {
+    const entries = Object.entries(timers.current);
+    if (entries.length === 0) return;
+    timers.current = {};
+    setSaveState("saving");
+    const results = await Promise.all(
+      entries.map(([key, timer]) => {
+        clearTimeout(timer);
+        return saveSection(cdc.id, key, draftsRef.current[key] ?? "");
+      }),
+    );
+    const last = results[results.length - 1];
+    if (last) setSavedAt(new Date(last.savedAt));
+    setSaveState("saved");
+  }, [cdc.id]);
+
   function onChange(value: string) {
+    if (!canEdit) return;
     const key = activeKey;
     const next = { ...draftsRef.current, [key]: value };
     draftsRef.current = next;
@@ -173,11 +209,15 @@ function CdcWorkspace({ cdc }: { cdc: Cdc }) {
     }, AUTOSAVE_DELAY);
   }
 
+  function handleVersionCreated(version: CdcVersionDetail) {
+    setCurrentVersionNumber(version.number);
+    setVersionsRefreshKey((k) => k + 1);
+  }
+
   // Leaving the page: send the pending edits right away.
   useEffect(() => {
-    const pending = timers.current;
     return () => {
-      for (const [key, timer] of Object.entries(pending)) {
+      for (const [key, timer] of Object.entries(timers.current)) {
         clearTimeout(timer);
         void saveSection(cdc.id, key, draftsRef.current[key] ?? "");
       }
@@ -185,16 +225,77 @@ function CdcWorkspace({ cdc }: { cdc: Cdc }) {
   }, [cdc.id]);
 
   const activeLabel = cdc.template.find((s) => s.key === activeKey)?.label ?? "";
-  const message = indicator(saveState, savedAt);
+  const message = canEdit ? indicator(saveState, savedAt) : TEXT.readOnly;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <span className="font-medium">{cdc.title}</span>
-        <Badge variant="secondary">{STATUS_LABEL[cdc.status] ?? cdc.status}</Badge>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-medium">{cdc.title}</span>
+          <Badge variant="secondary">{STATUS_LABEL[cdc.status] ?? cdc.status}</Badge>
+          {currentVersionNumber > 0 && (
+            <Badge variant="outline">v{currentVersionNumber}</Badge>
+          )}
+        </div>
+        {canEdit && (
+          <CreateVersionDialog
+            cdcId={cdc.id}
+            onBeforeCreate={flushPendingSaves}
+            onCreated={handleVersionCreated}
+          />
+        )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+      <div
+        role="tablist"
+        aria-label="Vues du cahier des charges"
+        className="flex items-center gap-2 border-b"
+      >
+        <button
+          role="tab"
+          type="button"
+          id="cdc-tab-editor"
+          aria-selected={activeTab === "editor"}
+          aria-controls="cdc-panel-editor"
+          onClick={() => setActiveTab("editor")}
+          className={
+            "border-b-2 px-3 py-2 text-sm font-medium transition-colors " +
+            (activeTab === "editor"
+              ? "border-primary text-foreground"
+              : "text-muted-foreground hover:text-foreground border-transparent")
+          }
+        >
+          {TEXT.tabEditor}
+        </button>
+        <button
+          role="tab"
+          type="button"
+          id="cdc-tab-versions"
+          aria-selected={activeTab === "versions"}
+          aria-controls="cdc-panel-versions"
+          onClick={() => setActiveTab("versions")}
+          className={
+            "flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors " +
+            (activeTab === "versions"
+              ? "border-primary text-foreground"
+              : "text-muted-foreground hover:text-foreground border-transparent")
+          }
+        >
+          <span>{TEXT.tabVersions}</span>
+          {currentVersionNumber > 0 && (
+            <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs">
+              {currentVersionNumber}
+            </span>
+          )}
+        </button>
+      </div>
+
+      <div
+        role="tabpanel"
+        id="cdc-panel-editor"
+        aria-labelledby="cdc-tab-editor"
+        className={activeTab === "editor" ? "grid gap-6 lg:grid-cols-[260px_1fr]" : "hidden"}
+      >
         <nav aria-label={TEXT.sections} className="flex flex-col gap-1">
           {cdc.template.map((s) => (
             <button
@@ -232,11 +333,21 @@ function CdcWorkspace({ cdc }: { cdc: Cdc }) {
           <textarea
             value={drafts[activeKey] ?? ""}
             onChange={(e) => onChange(e.target.value)}
+            readOnly={!canEdit}
             placeholder={TEXT.placeholder}
             aria-label={activeLabel}
             className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 min-h-[420px] w-full resize-y rounded-md border px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
           />
         </section>
+      </div>
+
+      <div
+        role="tabpanel"
+        id="cdc-panel-versions"
+        aria-labelledby="cdc-tab-versions"
+        className={activeTab === "versions" ? "block" : "hidden"}
+      >
+        <CdcVersionsTab cdcId={cdc.id} refreshKey={versionsRefreshKey} />
       </div>
     </div>
   );
